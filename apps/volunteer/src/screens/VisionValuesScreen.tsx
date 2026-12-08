@@ -55,7 +55,7 @@ export function VisionValuesScreen() {
           <img src={VALUES_MARK} alt="" className="h-14 w-14 shrink-0 object-contain" />
           <span className="text-crm-terracotta">Our Core Values</span>
         </h2>
-        <div className="mt-12 grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 sm:gap-y-16">
+        <div className="mt-20 grid grid-cols-1 gap-x-8 gap-y-14 sm:grid-cols-2 sm:gap-y-16">
           {CORE_VALUE_STATEMENTS.map((item, index) => {
             const tone = VALUE_CARDS[index]!;
             const Icon = tone.Icon;

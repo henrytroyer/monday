@@ -7,6 +7,7 @@ import type {
   VolunteerApplicationUpdate,
 } from '../contract/volunteerApi';
 import { FIELD_ARRIVAL_NOTICE, showFieldArrivalNotice } from '../lib/fieldArrival';
+import { DEPARTING_FLIGHT_ICON } from '../lib/flightItinerary';
 import { toggleFinalChecklistItem } from '../lib/finalChecklist';
 import {
   onboardingFillPercent,
@@ -387,13 +388,7 @@ export function OnboardingIcon({ id }: { id: OnboardingStepId }) {
       );
     case 'flights':
       return (
-        <image
-          href="/brand/flights-airplane.png?v=navy"
-          x="1"
-          y="4.2"
-          width="22"
-          height="15.6"
-        />
+        <image href={DEPARTING_FLIGHT_ICON} x="3" y="3" width="18" height="18" />
       );
     case 'team_training':
       return (

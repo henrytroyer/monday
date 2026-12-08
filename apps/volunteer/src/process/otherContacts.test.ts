@@ -4,8 +4,13 @@ import { SHORT_TERM_STEP_DEFAULTS } from '../contract/volunteerApi.ts';
 import {
   CHURCH_NAME_LABEL,
   EMERGENCY_RELATION_OPTIONS,
+  emergencyNameFields,
   emptyOtherContacts,
+  isAccountabilityContactsComplete,
+  isChurchContactsComplete,
+  isEmergencyContactsComplete,
   isOtherContactsComplete,
+  isParentsContactsComplete,
   OTHER_CONTACTS_BANNER,
 } from './otherContacts.ts';
 
@@ -15,13 +20,17 @@ function completeDraft(
   return {
     ...emptyOtherContacts(),
     churchName: 'Hope Church',
-    pastorName: 'James Smith',
+    pastorFirstName: 'James',
+    pastorLastName: 'Smith',
     pastorEmail: 'pastor@example.com',
     pastorPhone: '5551112222',
     parentsNames: 'Frank and Mary',
+    parentsNotAlive: false,
+    deceasedParents: [],
     parentEmail: 'parents@example.com',
     parentPhone: '5553334444',
-    emergencyName: 'Pat Miller',
+    emergencyFirstName: 'Pat',
+    emergencyLastName: 'Miller',
     emergencyEmail: 'pat@example.com',
     emergencyPhone: '5555556666',
     emergencyRelation: ['Friend'],
@@ -55,6 +64,45 @@ describe('other contacts gate', () => {
   it('requires church, parent, emergency, and accountability fields before Next', () => {
     assert.equal(isOtherContactsComplete(emptyOtherContacts()), false);
     assert.equal(isOtherContactsComplete(completeDraft()), true);
+  });
+
+  it('keeps each contacts page complete on its own fields', () => {
+    assert.equal(isChurchContactsComplete(completeDraft()), true);
+    assert.equal(isChurchContactsComplete(completeDraft({ churchName: '' })), false);
+    assert.equal(isParentsContactsComplete(completeDraft({ parentEmail: '' })), false);
+    assert.equal(
+      isParentsContactsComplete(
+        completeDraft({
+          parentsNotAlive: true,
+          deceasedParents: ['mom', 'dad'],
+          parentEmail: '',
+          parentPhone: '',
+        }),
+      ),
+      true,
+    );
+    assert.equal(
+      isParentsContactsComplete(
+        completeDraft({
+          parentsNotAlive: true,
+          deceasedParents: ['mom'],
+          parentEmail: '',
+        }),
+      ),
+      false,
+    );
+    assert.deepEqual(
+      emergencyNameFields({ ...emptyOtherContacts(), emergencyName: 'Pat Miller' }),
+      { emergencyFirstName: 'Pat', emergencyLastName: 'Miller' },
+    );
+    assert.equal(
+      isEmergencyContactsComplete(completeDraft({ emergencyRelation: [] })),
+      false,
+    );
+    assert.equal(
+      isAccountabilityContactsComplete(completeDraft({ accountablePhone: '' })),
+      false,
+    );
   });
 
   it('requires the field-contact name only when the volunteer is in contact on the field', () => {

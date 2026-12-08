@@ -4,7 +4,7 @@ import type {
   VolunteerApplicationStatus,
   VolunteerPassportDetails,
 } from '../contract/volunteerApi';
-import { BackButton } from '../components/BackButton';
+import { StepBack } from '../components/AutoSaveNote';
 import { FormCard } from '../components/FormCard';
 import {
   emptyPassportDetails,
@@ -75,8 +75,8 @@ export function PassportDetailsScreen({
   }
 
   return (
-    <FormCard onSubmit={handleSubmit}>
-      <BackButton label={backLabel} onClick={onBack} />
+    <FormCard paper onSubmit={handleSubmit}>
+      <StepBack view="passport-details" label={backLabel} onClick={onBack} />
 
       <p className="mt-5 rounded-lg bg-navy px-4 py-2.5 text-sm font-semibold text-white">
         {PASSPORT_DETAILS_BANNER}
@@ -181,7 +181,7 @@ export function PassportDetailsScreen({
           disabled={!allowNext}
           className="min-h-10 rounded-md bg-navy px-8 text-[15px] font-medium text-white hover:bg-navy-dark disabled:cursor-not-allowed disabled:bg-crm-slate"
         >
-          Next →
+          Next Step →
         </button>
       </div>
     </FormCard>

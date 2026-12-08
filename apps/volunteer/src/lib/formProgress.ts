@@ -12,8 +12,9 @@ import type {
   VolunteerTermOfService,
 } from '../contract/volunteerApi';
 import type { GettingStartedDraft } from '../process/gettingStarted';
-import { needsReferralName } from '../process/historySkillsLanguages';
-import { MARITAL_STATUS_OPTIONS } from '../process/familyStatus';
+import { isFamilyChildComplete, MARITAL_STATUS_OPTIONS } from '../process/familyStatus';
+import { normalizeGuidelines } from '../process/guidelines';
+import { parentContactOptional } from '../process/otherContacts';
 import { SPOUSE_GENDER_OPTIONS } from '../process/spouseApplication';
 
 function ratio(checks: boolean[]): number {
@@ -66,7 +67,6 @@ export function historySkillsLanguagesProgress(
   draft: VolunteerHistorySkillsLanguages,
 ): number {
   const checks = [
-    filled(draft.medical),
     draft.travelledInternationally === 'yes' || draft.travelledInternationally === 'no',
     draft.heardAbout.length > 0,
     filled(draft.whyVolunteer),
@@ -76,9 +76,9 @@ export function historySkillsLanguagesProgress(
     draft.leadership === 'yes' || draft.leadership === 'no',
     draft.languages.length > 0,
   ];
-  if (needsReferralName(draft.heardAbout)) checks.push(filled(draft.friendName));
-  if (draft.skills.includes('Other')) checks.push(filled(draft.otherSkills));
-  if (draft.leadership === 'yes') checks.push(filled(draft.leadershipExperience));
+  if (draft.leadership === 'yes') {
+    checks.push(filled(draft.leadershipExperience), filled(draft.leadershipPositions ?? ''));
+  }
   if (draft.languages.includes('Other')) checks.push(filled(draft.otherLanguage));
   return ratio(checks);
 }
@@ -88,7 +88,10 @@ export function familyStatusProgress(draft: VolunteerFamilyStatus): number {
     MARITAL_STATUS_OPTIONS.some((option) => option.id === draft.maritalStatus),
     draft.childrenComing === 'yes' || draft.childrenComing === 'no',
   ];
-  if (draft.childrenComing === 'yes') checks.push(filled(draft.familyMembers));
+  if (draft.childrenComing === 'yes') {
+    const children = draft.children ?? [];
+    checks.push(children.length > 0 && children.every(isFamilyChildComplete));
+  }
   return ratio(checks);
 }
 
@@ -96,22 +99,27 @@ export function spouseApplicationProgress(draft: VolunteerSpouseApplication): nu
   if (draft.spouseJoining === 'no') return 100;
   if (draft.spouseJoining !== 'yes') return 0;
   const checks = [
-    filled(draft.name),
+    filled(draft.firstName),
+    filled(draft.lastName),
     filled(draft.email),
     filled(draft.phone),
     draft.previousVolunteer === 'yes' || draft.previousVolunteer === 'no',
     filled(draft.birthdate),
     SPOUSE_GENDER_OPTIONS.some((option) => option.id === draft.gender),
-    filled(draft.passportPhotoFileName),
-    filled(draft.passportNumber),
-    filled(draft.passportExpiration),
     draft.updateProfilePhoto === 'yes' || draft.updateProfilePhoto === 'no',
-    filled(draft.profilePhotoFileName),
     filled(draft.testimony),
     draft.languages.length > 0,
     draft.skills.length > 0,
   ];
   if (draft.previousVolunteer === 'yes') checks.push(filled(draft.lastTermDate));
+  if (draft.passportUpdated === 'yes') {
+    checks.push(
+      filled(draft.passportPhotoFileName),
+      filled(draft.passportNumber),
+      filled(draft.passportExpiration),
+    );
+  }
+  if (draft.updateProfilePhoto === 'yes') checks.push(filled(draft.profilePhotoFileName));
   if (draft.languages.includes('Other')) checks.push(filled(draft.otherLanguage));
   if (draft.skills.includes('Other')) checks.push(filled(draft.otherSkills));
   return ratio(checks);
@@ -119,25 +127,23 @@ export function spouseApplicationProgress(draft: VolunteerSpouseApplication): nu
 
 export function termOfServiceProgress(draft: VolunteerTermOfService): number {
   const checks = [
-    draft.locationPreferences.length > 0,
-    draft.lengthOfTerm === '3-months' || draft.lengthOfTerm === 'other',
+    (draft.locationPreferences[0]?.trim().length ?? 0) > 0,
     filled(draft.preferredDates),
     filled(draft.nearbyAirport),
   ];
-  if (draft.lengthOfTerm === 'other') checks.push(filled(draft.otherTerm));
   return ratio(checks);
 }
 
 export function otherContactsProgress(draft: VolunteerOtherContacts): number {
   const checks = [
     filled(draft.churchName),
-    filled(draft.pastorName),
+    filled(draft.pastorFirstName),
+    filled(draft.pastorLastName),
     filled(draft.pastorEmail),
     filled(draft.pastorPhone),
     filled(draft.parentsNames),
-    filled(draft.parentEmail),
-    filled(draft.parentPhone),
-    filled(draft.emergencyName),
+    filled(draft.emergencyFirstName),
+    filled(draft.emergencyLastName),
     filled(draft.emergencyEmail),
     filled(draft.emergencyPhone),
     draft.emergencyRelation.length > 0,
@@ -146,12 +152,16 @@ export function otherContactsProgress(draft: VolunteerOtherContacts): number {
     filled(draft.accountablePhone),
     draft.fieldContact === 'yes' || draft.fieldContact === 'no',
   ];
+  if (!parentContactOptional(draft)) {
+    checks.push(filled(draft.parentEmail), filled(draft.parentPhone));
+  }
   if (draft.fieldContact === 'yes') checks.push(filled(draft.fieldContactName));
   return ratio(checks);
 }
 
 export function guidelinesProgress(draft: VolunteerGuidelines): number {
-  return draft.agreed ? 100 : 0;
+  const normalized = normalizeGuidelines(draft);
+  return ratio([normalized.personalAgreed, normalized.dressAgreed]);
 }
 
 /** 100 when the step is submitted. Otherwise the share of that form already saved. */

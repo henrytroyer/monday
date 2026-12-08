@@ -3,28 +3,43 @@ import type { MyInfoFlights } from '../lib/myInfo';
 import {
   downloadItinerary,
   downloadPassportImage,
+  itineraryDirections,
   printItinerary,
   printPassport,
 } from '../lib/recordCopy';
-import { itineraryBannerSrc, itinerarySheetLeg } from '../lib/flightItinerary';
+import type { FlightDirection } from '../lib/flightItinerary';
+import { itineraryBannerSrc } from '../lib/flightItinerary';
 import { ItineraryForm } from './ItineraryForm';
 import { PREVIEW_THUMB_CLASS, PreviewDialog } from './PreviewDialog';
 
 const PASSPORT_THUMB_WIDTH = 168;
 const ITINERARY_THUMB = { width: 88, height: 112 };
 
-export function ItineraryBanner({ place, compact = false }: { place: string; compact?: boolean }) {
+export function ItineraryBanner({
+  place,
+  compact = false,
+  edge = false,
+}: {
+  place: string;
+  compact?: boolean;
+  /** Full-width page header. No rounded corners or side inset. */
+  edge?: boolean;
+}) {
   return (
     <span
       className={`relative block overflow-hidden ${
-        compact ? 'h-full w-full' : 'h-48 w-full rounded-2xl sm:h-60'
+        compact
+          ? 'h-full w-full'
+          : edge
+            ? 'h-64 w-full sm:h-80'
+            : 'h-48 w-full sm:h-60'
       }`}
     >
       <img
         src={itineraryBannerSrc(place)}
         alt=""
         className={`absolute inset-0 h-full w-full object-cover ${
-          /germany/i.test(place) ? 'object-[center_42%]' : 'object-[center_12%]'
+          /germany/i.test(place) ? 'object-[center_42%]' : 'object-[center_40%]'
         }`}
       />
       <span className="absolute inset-0 bg-black/20" aria-hidden />
@@ -96,6 +111,51 @@ export function PassportImage({
   );
 }
 
+export function ItineraryThumb({ place }: { place: string }) {
+  return (
+    <span className={`${PREVIEW_THUMB_CLASS} rounded-lg`} style={ITINERARY_THUMB}>
+      <ItineraryBanner place={place} compact />
+    </span>
+  );
+}
+
+export function ItineraryPreviewDialog({
+  flights,
+  place,
+  onClose,
+}: {
+  flights: MyInfoFlights;
+  place: string;
+  onClose: () => void;
+}) {
+  return (
+    <PreviewDialog
+      label="Itinerary"
+      wide
+      onClose={onClose}
+      onDownload={() => downloadItinerary(flights)}
+      onPrint={() => printItinerary(flights)}
+    >
+      <article className="overflow-hidden rounded-2xl bg-white text-navy">
+        <ItineraryBanner place={place} />
+        <ItineraryForm
+          passenger={flights.passenger}
+          email=""
+          address={[]}
+          itinerary={{
+            passenger: flights.passenger,
+            recordLocator: flights.recordLocator,
+            airlineLabel: flights.airlineLabel,
+            term: '',
+            field: place,
+            directions: directionsFromFlights(flights),
+          }}
+        />
+      </article>
+    </PreviewDialog>
+  );
+}
+
 export function ItineraryImage({ flights, place }: { flights: MyInfoFlights; place: string }) {
   const [open, setOpen] = useState(false);
   const close = useCallback(() => setOpen(false), []);
@@ -111,23 +171,26 @@ export function ItineraryImage({ flights, place }: { flights: MyInfoFlights; pla
       >
         <ItineraryBanner place={place} compact />
       </button>
-      {open ? (
-        <PreviewDialog
-          label="Itinerary"
-          wide
-          onClose={close}
-          onDownload={() => downloadItinerary(flights)}
-          onPrint={() => printItinerary(flights)}
-        >
-          <article className="overflow-hidden rounded-2xl bg-white text-navy">
-            <ItineraryBanner place={place} />
-            <ItineraryForm
-              recordLocator={flights.recordLocator}
-              legs={flights.legs.map((leg) => itinerarySheetLeg(leg))}
-            />
-          </article>
-        </PreviewDialog>
-      ) : null}
+      {open ? <ItineraryPreviewDialog flights={flights} place={place} onClose={close} /> : null}
     </>
   );
+}
+
+function directionsFromFlights(flights: MyInfoFlights): FlightDirection[] {
+  return itineraryDirections(flights).map((direction, index) => ({
+    id: index === 0 ? 'to-field' : 'home',
+    title: direction.title,
+    legs: direction.legs.map((leg) => ({
+      airline: leg.airline,
+      flight: leg.flight,
+      date: leg.date,
+      fromCity: leg.fromCity,
+      fromCode: leg.fromCode,
+      departs: leg.departs,
+      toCity: leg.toCity,
+      toCode: leg.toCode,
+      arrives: leg.arrives,
+      nextDay: leg.nextDay,
+    })),
+  }));
 }

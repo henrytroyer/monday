@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { SHORT_TERM_STEP_DEFAULTS } from '../contract/volunteerApi.ts';
 import {
+  CHILD_AGE_OPTIONS,
+  CHILD_GENDER_OPTIONS,
   CHILDREN_18_HEADING,
   CHILDREN_COMING_LABEL,
   emptyFamilyStatus,
+  FAMILY_MEMBERS_LABEL,
   FAMILY_STATUS_BANNER,
   isFamilyStatusComplete,
   MARITAL_STATUS_LABEL,
@@ -27,6 +30,12 @@ describe('family status copy', () => {
       'Do you have children that will be coming with you?',
     );
     assert.equal(CHILDREN_18_HEADING, 'Children 18yrs+');
+    assert.equal(
+      FAMILY_MEMBERS_LABEL,
+      'List all family members who will be coming with you:',
+    );
+    assert.deepEqual(CHILD_AGE_OPTIONS, Array.from({ length: 19 }, (_, age) => String(age)));
+    assert.deepEqual(CHILD_GENDER_OPTIONS, ['Male', 'Female']);
     assert.deepEqual(
       MARITAL_STATUS_OPTIONS.map((option) => option.label),
       ['Single', 'Dating', 'Engaged', 'Married'],
@@ -42,18 +51,25 @@ describe('family status gate', () => {
       isFamilyStatusComplete({
         maritalStatus: 'single',
         childrenComing: 'no',
-        familyMembers: '',
+        children: [],
       }),
       true,
     );
   });
 
-  it('requires the family-member list when children are coming', () => {
+  it('requires a complete child when children are coming', () => {
+    const jane = {
+      firstName: 'Jane',
+      lastName: 'Miller',
+      age: '3',
+      gender: 'Female',
+      notes: '',
+    };
     assert.equal(
       isFamilyStatusComplete({
         maritalStatus: 'married',
         childrenComing: 'yes',
-        familyMembers: '',
+        children: [],
       }),
       false,
     );
@@ -61,7 +77,15 @@ describe('family status gate', () => {
       isFamilyStatusComplete({
         maritalStatus: 'married',
         childrenComing: 'yes',
-        familyMembers: 'Jane, 3, Female',
+        children: [{ ...jane, lastName: '' }],
+      }),
+      false,
+    );
+    assert.equal(
+      isFamilyStatusComplete({
+        maritalStatus: 'married',
+        childrenComing: 'yes',
+        children: [jane],
       }),
       true,
     );

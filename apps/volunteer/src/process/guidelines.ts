@@ -8,7 +8,7 @@ export const DRESS_CODE_MEN_HEADING = 'Men:';
 export const DRESS_CODE_GENERAL_HEADING = 'General Conduct';
 export const AGREEMENT_SECTION = 'Agreement';
 export const AGREEMENT_LABEL =
-  'By Toggling, I agree to the i58Global Guidelines and Rules of Conduct';
+  'By Toggling, I agree to the i58Global Guidelines, Dress Code, and Rules of Conduct';
 export const AGREEMENT_NOTE =
   'Those in leadership roles may need to address specific issues with individual volunteers. Please receive their guidance respectfully and cooperate graciously; any of the i58 administrators reserve the right to terminate your service if their instructions or these guidelines are disregarded';
 
@@ -54,10 +54,37 @@ export const SUBMISSION_THANKS_NOTE = 'Next steps coming soon . . .';
 
 export const emptyGuidelines = (): VolunteerGuidelines => ({
   agreed: false,
+  personalAgreed: false,
+  dressAgreed: false,
 });
 
+/** A draft saved before the pages split stored one toggle for the whole form. */
+export function normalizeGuidelines(
+  draft: Partial<VolunteerGuidelines> | null | undefined,
+): VolunteerGuidelines {
+  const personalAgreed = draft?.personalAgreed === true;
+  const dressAgreed = draft?.dressAgreed === true;
+  if (!personalAgreed && !dressAgreed && draft?.agreed === true) {
+    return { agreed: true, personalAgreed: true, dressAgreed: true };
+  }
+  return {
+    agreed: personalAgreed && dressAgreed,
+    personalAgreed,
+    dressAgreed,
+  };
+}
+
+export function isPersonalConductAgreed(draft: VolunteerGuidelines): boolean {
+  return normalizeGuidelines(draft).personalAgreed;
+}
+
+export function isDressCodeAgreed(draft: VolunteerGuidelines): boolean {
+  return normalizeGuidelines(draft).dressAgreed;
+}
+
 export function isGuidelinesComplete(draft: VolunteerGuidelines): boolean {
-  return draft.agreed === true;
+  const normalized = normalizeGuidelines(draft);
+  return normalized.personalAgreed && normalized.dressAgreed;
 }
 
 /** Whole seconds still showing on the submit overlay. 10 at the start, 0 when the pause is over. */

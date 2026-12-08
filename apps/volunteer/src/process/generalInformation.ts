@@ -1,4 +1,5 @@
 import type { VolunteerGeneralInformation } from '../contract/volunteerApi';
+import { isMailingCountry, isRegionForCountry } from './mailingLocations';
 
 export const VOLUNTEER_INFO_BANNER = 'Volunteer Information';
 export const GENDER_LABEL = 'Gender';
@@ -9,11 +10,9 @@ export const PHONE_HINT = 'Enter without dashes and slashes';
 export const MAILING_ADDRESS_BANNER = 'Mailing Address';
 export const STREET_LABEL = 'Street Number and Name';
 export const CITY_LABEL = 'City';
-export const STATE_LABEL = 'State/Providence';
-export const STATE_HINT = 'Two letters for States';
+export const STATE_LABEL = 'State/Province';
 export const POSTAL_LABEL = 'Postal Code';
 export const COUNTRY_LABEL = 'Country';
-export const COUNTRY_HINT = 'USA: for the States';
 
 export const emptyGeneralInformation = (): VolunteerGeneralInformation => ({
   gender: '',
@@ -35,8 +34,8 @@ export function isGeneralInformationComplete(
     draft.phone.trim().length > 0 &&
     draft.street.trim().length > 0 &&
     draft.city.trim().length > 0 &&
-    draft.state.trim().length > 0 &&
-    draft.postalCode.trim().length > 0 &&
-    draft.country.trim().length > 0
+    isMailingCountry(draft.country) &&
+    isRegionForCountry(draft.country, draft.state) &&
+    draft.postalCode.trim().length > 0
   );
 }

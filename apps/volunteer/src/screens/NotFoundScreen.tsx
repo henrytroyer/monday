@@ -1,4 +1,3 @@
-import { BackButton } from '../components/BackButton';
 import { GuestAuthLayout } from '../components/GuestAuthLayout';
 
 export function NotFoundScreen({
@@ -11,8 +10,7 @@ export function NotFoundScreen({
   onBack: () => void;
 }) {
   return (
-    <GuestAuthLayout>
-      <BackButton onClick={onBack} />
+    <GuestAuthLayout onBack={onBack}>
       <h1 className="text-3xl font-semibold tracking-tight text-navy">
         No account yet
       </h1>

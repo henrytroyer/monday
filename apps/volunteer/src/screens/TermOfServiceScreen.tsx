@@ -4,18 +4,16 @@ import type {
   VolunteerApplicationStatus,
   VolunteerTermOfService,
 } from '../contract/volunteerApi';
-import { BackButton } from '../components/BackButton';
+import { StepBack } from '../components/AutoSaveNote';
 import { FormCard } from '../components/FormCard';
 import {
   emptyTermOfService,
   isTermOfServiceComplete,
-  LENGTH_OF_TERM_LABEL,
-  LENGTH_OF_TERM_OPTIONS,
-  LOCATION_PREFERENCE_HINT,
+  locationChoicesFor,
+  locationPreferenceSlots,
   LOCATION_PREFERENCE_LABEL,
-  LOCATION_PREFERENCE_OPTIONS,
+  LOCATION_RANK_LABELS,
   NEARBY_AIRPORT_LABEL,
-  OTHER_TERM_LABEL,
   PREFERENCE_HEADING,
   PREFERENCE_NOTE,
   PREFERRED_DATE_OPTIONS,
@@ -25,6 +23,7 @@ import {
   TRAVEL_NOTE_BODY,
   TRAVEL_NOTE_FOOTER,
   TRAVEL_NOTE_HEADING,
+  withLocationPreference,
 } from '../process/termOfService';
 
 export function TermOfServiceScreen({
@@ -40,12 +39,14 @@ export function TermOfServiceScreen({
   onSave: (draft: VolunteerTermOfService) => void;
   onNext: (draft: VolunteerTermOfService) => void;
 }) {
-  const [draft, setDraft] = useState<VolunteerTermOfService>(
-    () => me.termOfService ?? emptyTermOfService(),
-  );
+  const [draft, setDraft] = useState<VolunteerTermOfService>(() => ({
+    ...emptyTermOfService(),
+    ...me.termOfService,
+    specialRequest: me.termOfService?.specialRequest ?? '',
+  }));
   const allowNext = isTermOfServiceComplete(draft);
   useSaveOnExit(draft, onSave);
-  const requireOtherTerm = draft.lengthOfTerm === 'other';
+  const preferenceSlots = locationPreferenceSlots(draft.locationPreferences);
 
   function patch<K extends keyof VolunteerTermOfService>(
     key: K,
@@ -61,26 +62,44 @@ export function TermOfServiceScreen({
   }
 
   return (
-    <FormCard onSubmit={handleSubmit}>
-      <BackButton label={backLabel} onClick={onBack} />
+    <FormCard paper onSubmit={handleSubmit}>
+      <StepBack view="term-of-service" label={backLabel} onClick={onBack} />
 
       <p className="mt-5 rounded-lg bg-navy px-4 py-2.5 text-sm font-semibold text-white">
         {TERM_OF_SERVICE_BANNER}
       </p>
 
-      <FieldBlock
-        id="term-location-preference"
-        label={LOCATION_PREFERENCE_LABEL}
-        hint={LOCATION_PREFERENCE_HINT}
-        required
-      >
-        <MultiSelect
-          id="term-location-preference"
-          options={[...LOCATION_PREFERENCE_OPTIONS]}
-          selected={draft.locationPreferences}
-          onChange={(next) => patch('locationPreferences', next)}
-        />
-      </FieldBlock>
+      <div className="mt-5">
+        <p className="text-sm font-semibold text-crm-heading">
+          {LOCATION_PREFERENCE_LABEL} <RequiredMark />
+        </p>
+        {LOCATION_RANK_LABELS.map((label, index) => (
+          <div key={label}>
+            <label htmlFor={`term-preference-${index}`} className="block text-sm font-semibold text-crm-heading">
+              {label}
+            </label>
+            <select
+              id={`term-preference-${index}`}
+              required={index === 0}
+              value={preferenceSlots[index]}
+              onChange={(event) =>
+                patch(
+                  'locationPreferences',
+                  withLocationPreference(preferenceSlots, index, event.target.value),
+                )
+              }
+              className="mt-2 min-h-11 w-full rounded-lg border border-crm-taupe/35 bg-white px-3 text-base text-crm-text outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
+            >
+              <option value="" />
+              {locationChoicesFor(preferenceSlots, index).map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </div>
+        ))}
+      </div>
 
       <div className="mt-4 rounded-lg bg-crm-white px-3 py-3">
         <div className="rounded-xl border border-amber-400 bg-advise-wash px-3 py-3 text-sm text-advise-amber">
@@ -97,50 +116,18 @@ export function TermOfServiceScreen({
           <span aria-hidden="true" className="mt-0.5 shrink-0">
             ℹ️
           </span>
-          <p>{SCHEDULE_NOTE}</p>
+          <div className="min-w-0 flex-1">
+            <p id="term-special-request-note">{SCHEDULE_NOTE}</p>
+            <textarea
+              id="term-special-request"
+              rows={3}
+              aria-labelledby="term-special-request-note"
+              value={draft.specialRequest ?? ''}
+              onChange={(event) => patch('specialRequest', event.target.value)}
+              className="mt-2 w-full resize-y rounded-lg border border-crm-taupe/35 bg-white px-3 py-2 text-base text-navy outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
+            />
+          </div>
         </div>
-      </div>
-
-      <fieldset className="mt-5">
-        <legend className="text-sm font-semibold text-crm-heading">
-          {LENGTH_OF_TERM_LABEL} <RequiredMark />
-        </legend>
-        <div className="mt-3 flex flex-col items-start gap-2">
-          {LENGTH_OF_TERM_OPTIONS.map((option) => (
-            <label
-              key={option.id}
-              className="flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-crm-taupe/40 bg-white px-4 text-sm text-crm-heading"
-            >
-              <input
-                type="radio"
-                name="term-length"
-                required
-                checked={draft.lengthOfTerm === option.id}
-                onChange={() => patch('lengthOfTerm', option.id)}
-                className="h-4 w-4 accent-navy"
-              />
-              {option.label}
-            </label>
-          ))}
-        </div>
-      </fieldset>
-
-      <div className="mt-5 rounded-lg bg-crm-white px-3 py-3">
-        <FieldBlock
-          id="term-other"
-          label={OTHER_TERM_LABEL}
-          required
-          className=""
-        >
-          <textarea
-            id="term-other"
-            required={requireOtherTerm}
-            rows={4}
-            value={draft.otherTerm}
-            onChange={(event) => patch('otherTerm', event.target.value)}
-            className="mt-2 w-full resize-y rounded-lg border border-crm-taupe/35 bg-white px-3 py-2 text-base text-crm-text outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
-          />
-        </FieldBlock>
       </div>
 
       <FieldBlock
@@ -193,7 +180,7 @@ export function TermOfServiceScreen({
           disabled={!allowNext}
           className="min-h-10 rounded-md bg-navy px-8 text-[15px] font-medium text-white hover:bg-navy-dark disabled:cursor-not-allowed disabled:bg-crm-slate"
         >
-          Next →
+          Next Step →
         </button>
       </div>
     </FormCard>
@@ -231,59 +218,3 @@ function FieldBlock({
   );
 }
 
-function MultiSelect({
-  id,
-  options,
-  selected,
-  onChange,
-}: {
-  id: string;
-  options: string[];
-  selected: string[];
-  onChange: (next: string[]) => void;
-}) {
-  const [open, setOpen] = useState(false);
-
-  function toggle(option: string) {
-    onChange(
-      selected.includes(option)
-        ? selected.filter((item) => item !== option)
-        : [...selected, option],
-    );
-  }
-
-  return (
-    <div className="relative mt-2">
-      <button
-        id={id}
-        type="button"
-        onClick={() => setOpen((current) => !current)}
-        className="flex min-h-11 w-full items-center justify-between rounded-lg border border-crm-taupe/35 bg-white px-3 text-left text-base text-crm-text outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
-      >
-        <span className={selected.length ? '' : 'text-crm-slate/50'}>
-          {selected.length ? selected.join(', ') : ''}
-        </span>
-        <span aria-hidden="true" className="text-crm-slate">
-          ▾
-        </span>
-      </button>
-      {open ? (
-        <ul className="absolute z-10 mt-1 max-h-56 w-full overflow-auto rounded-lg border border-crm-taupe/35 bg-white py-1 shadow-md">
-          {options.map((option) => (
-            <li key={option}>
-              <label className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm text-crm-heading hover:bg-crm-white">
-                <input
-                  type="checkbox"
-                  checked={selected.includes(option)}
-                  onChange={() => toggle(option)}
-                  className="h-4 w-4 accent-navy"
-                />
-                {option}
-              </label>
-            </li>
-          ))}
-        </ul>
-      ) : null}
-    </div>
-  );
-}

@@ -19,9 +19,22 @@ export type VolunteerFormView =
 
 export type ApplicationStepBackLabel = 'Back' | 'Home';
 
-/** Home leaves the step. Back returns to an earlier page of the same step. */
+/** Home leaves the step. A Back button beside it returns to an earlier page of the same step. */
 export function applicationStepBackLabel(view: VolunteerFormView): ApplicationStepBackLabel {
-  return view === 'getting-started' ? 'Back' : 'Home';
+  switch (view) {
+    case 'advice':
+    case 'getting-started':
+    case 'general-information':
+    case 'passport-details':
+    case 'profile-photo':
+    case 'history-skills-languages':
+    case 'family-status':
+    case 'spouse-application':
+    case 'term-of-service':
+    case 'other-contacts':
+    case 'guidelines':
+      return 'Home';
+  }
 }
 
 export function previewViewForStep(
@@ -51,6 +64,35 @@ export function previewViewForStep(
     default:
       return null;
   }
+}
+
+/** Advice and the Getting Started form are both pages of step 1. */
+export function applicationStepProgress(view: VolunteerFormView): {
+  current: number;
+  total: number;
+} {
+  const stepView = view === 'getting-started' ? 'advice' : view;
+  const index = SHORT_TERM_STEP_DEFAULTS.findIndex(
+    (step) => previewViewForStep(step.id) === stepView,
+  );
+  return {
+    current: index + 1,
+    total: SHORT_TERM_STEP_DEFAULTS.length,
+  };
+}
+
+export function applicationStepProgressLabel(view: VolunteerFormView): string {
+  const { current, total } = applicationStepProgress(view);
+  return `Step ${current} / ${total}`;
+}
+
+/** Named step for this page. Both Getting Started pages share one name. */
+export function applicationStepName(view: VolunteerFormView): string {
+  const stepView = view === 'getting-started' ? 'advice' : view;
+  const step = SHORT_TERM_STEP_DEFAULTS.find(
+    (item) => previewViewForStep(item.id) === stepView,
+  );
+  return step?.title ?? '';
 }
 
 /**

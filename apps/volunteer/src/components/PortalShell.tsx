@@ -13,6 +13,8 @@ export function PortalShell({
   homeOnly = false,
   toast,
   footerTone = 'soft',
+  footerFlush = false,
+  stretchMain = false,
   children,
 }: {
   tab: PortalTab;
@@ -23,7 +25,11 @@ export function PortalShell({
   portalName?: string | null;
   homeOnly?: boolean;
   toast?: string | null;
-  footerTone?: 'soft' | 'white' | 'sand' | 'deep' | 'gradient';
+  footerTone?: 'soft' | 'white' | 'sand' | 'deep';
+  /** Drop the gap under the page so a full-bleed photo meets the footer. */
+  footerFlush?: boolean;
+  /** Let the page fill the space under the header, so a full-bleed backdrop can cover the margins. */
+  stretchMain?: boolean;
   children: ReactNode;
 }) {
   const hugContent =
@@ -51,15 +57,19 @@ export function PortalShell({
         </p>
       ) : null}
       <main
-        className={`mx-auto w-full ${hugContent ? '' : 'flex-1 '}px-5 ${
-          tab === 'volunteer'
-            ? 'max-w-6xl pt-0 pb-0'
-            : footerTone === 'gradient'
-              ? 'max-w-5xl pt-8 pb-0'
-              : tab === 'visionValues' || tab === 'guidelinesFaith'
-                ? 'flex max-w-5xl flex-col pt-8 pb-0'
-                : 'max-w-5xl py-8'
-        }`}
+        className={
+          stretchMain
+            ? 'mx-auto flex w-full max-w-5xl flex-1 flex-col px-5'
+            : `mx-auto w-full ${hugContent ? '' : 'flex-1 '}px-5 ${
+                tab === 'volunteer'
+                  ? 'max-w-6xl pt-0 pb-0'
+                  : footerFlush
+                    ? 'max-w-5xl pt-8 pb-0'
+                    : tab === 'visionValues' || tab === 'guidelinesFaith'
+                      ? 'flex max-w-5xl flex-col pt-8 pb-0'
+                      : 'max-w-5xl py-8'
+              }`
+        }
       >
         {children}
       </main>

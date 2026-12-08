@@ -2,16 +2,24 @@ import { useState, type FormEvent } from 'react';
 import { useSaveOnExit } from '../lib/useSaveOnExit';
 import type {
   VolunteerApplicationStatus,
+  VolunteerFamilyChild,
   VolunteerFamilyStatus,
 } from '../contract/volunteerApi';
-import { BackButton } from '../components/BackButton';
+import { StepBack } from '../components/AutoSaveNote';
 import { FormCard } from '../components/FormCard';
 import {
+  CHILD_AGE_LABEL,
+  CHILD_AGE_OPTIONS,
+  CHILD_FIRST_NAME_LABEL,
+  CHILD_GENDER_LABEL,
+  CHILD_GENDER_OPTIONS,
+  CHILD_LAST_NAME_LABEL,
+  CHILD_NOTES_LABEL,
   CHILDREN_18_HEADING,
   CHILDREN_18_NOTE,
   CHILDREN_COMING_LABEL,
+  emptyFamilyChild,
   emptyFamilyStatus,
-  FAMILY_MEMBERS_HINT,
   FAMILY_MEMBERS_LABEL,
   FAMILY_STATUS_BANNER,
   isFamilyStatusComplete,
@@ -32,9 +40,11 @@ export function FamilyStatusScreen({
   onSave: (draft: VolunteerFamilyStatus) => void;
   onNext: (draft: VolunteerFamilyStatus) => void;
 }) {
-  const [draft, setDraft] = useState<VolunteerFamilyStatus>(
-    () => me.familyStatus ?? emptyFamilyStatus(),
-  );
+  const [draft, setDraft] = useState<VolunteerFamilyStatus>(() => ({
+    ...emptyFamilyStatus(),
+    ...me.familyStatus,
+    children: me.familyStatus?.children ?? [],
+  }));
   const allowNext = isFamilyStatusComplete(draft);
   useSaveOnExit(draft, onSave);
   const requireFamilyMembers = draft.childrenComing === 'yes';
@@ -46,6 +56,29 @@ export function FamilyStatusScreen({
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
+  function addChild() {
+    setDraft((current) => ({
+      ...current,
+      children: [...(current.children ?? []), emptyFamilyChild()],
+    }));
+  }
+
+  function removeChild(index: number) {
+    setDraft((current) => ({
+      ...current,
+      children: (current.children ?? []).filter((_, item) => item !== index),
+    }));
+  }
+
+  function patchChild(index: number, key: keyof VolunteerFamilyChild, value: string) {
+    setDraft((current) => ({
+      ...current,
+      children: (current.children ?? []).map((child, item) =>
+        item === index ? { ...child, [key]: value } : child,
+      ),
+    }));
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!allowNext) return;
@@ -53,8 +86,8 @@ export function FamilyStatusScreen({
   }
 
   return (
-    <FormCard onSubmit={handleSubmit}>
-      <BackButton label={backLabel} onClick={onBack} />
+    <FormCard paper onSubmit={handleSubmit}>
+      <StepBack view="family-status" label={backLabel} onClick={onBack} />
 
       <p className="mt-5 rounded-lg bg-navy px-4 py-2.5 text-sm font-semibold text-white">
         {FAMILY_STATUS_BANNER}
@@ -121,23 +154,82 @@ export function FamilyStatusScreen({
         </div>
       </div>
 
-      <div className="mt-5 rounded-lg bg-crm-white px-3 py-3">
-        <label
-          htmlFor="family-members"
-          className="block text-sm font-semibold text-crm-heading"
-        >
+      <div className="mt-5">
+        <p className="text-sm font-bold text-[#111]">
           {FAMILY_MEMBERS_LABEL}
-          <RequiredMark />
-        </label>
-        <p className="text-xs text-crm-slate">{FAMILY_MEMBERS_HINT}</p>
-        <textarea
-          id="family-members"
-          required={requireFamilyMembers}
-          rows={6}
-          value={draft.familyMembers}
-          onChange={(event) => patch('familyMembers', event.target.value)}
-          className="mt-2 w-full resize-y rounded-lg border border-crm-taupe/35 bg-white px-3 py-2 text-base text-crm-text outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
-        />
+          {requireFamilyMembers ? <RequiredMark /> : null}
+        </p>
+        {(draft.children ?? []).map((child, index) => (
+          <div key={index} className="mt-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-crm-heading">Child {index + 1}</p>
+              <button
+                type="button"
+                onClick={() => removeChild(index)}
+                className="text-sm font-semibold text-crm-heading underline"
+              >
+                Remove
+              </button>
+            </div>
+            <div className="child-field-row">
+              <LineField
+                id={`family-child-${index}-first`}
+                label={CHILD_FIRST_NAME_LABEL}
+                required={requireFamilyMembers}
+                value={child.firstName}
+                onChange={(value) => patchChild(index, 'firstName', value)}
+              />
+              <LineField
+                id={`family-child-${index}-last`}
+                label={CHILD_LAST_NAME_LABEL}
+                required={requireFamilyMembers}
+                value={child.lastName}
+                onChange={(value) => patchChild(index, 'lastName', value)}
+              />
+            </div>
+            <div className="child-field-row">
+              <ChoiceField
+                id={`family-child-${index}-age`}
+                label={CHILD_AGE_LABEL}
+                required={requireFamilyMembers}
+                value={child.age}
+                options={CHILD_AGE_OPTIONS}
+                onChange={(value) => patchChild(index, 'age', value)}
+              />
+              <ChoiceField
+                id={`family-child-${index}-gender`}
+                label={CHILD_GENDER_LABEL}
+                required={requireFamilyMembers}
+                value={child.gender}
+                options={[...CHILD_GENDER_OPTIONS]}
+                onChange={(value) => patchChild(index, 'gender', value)}
+              />
+            </div>
+            <div className="mt-3">
+              <label
+                htmlFor={`family-child-${index}-notes`}
+                className="block text-sm font-semibold text-crm-heading"
+              >
+                {CHILD_NOTES_LABEL}
+              </label>
+              <textarea
+                id={`family-child-${index}-notes`}
+                rows={2}
+                value={child.notes}
+                onChange={(event) => patchChild(index, 'notes', event.target.value)}
+                className="lines-2 mt-2 w-full resize-y rounded-lg border border-crm-taupe/35 bg-white px-3 py-2 text-base text-crm-text outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
+              />
+            </div>
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={addChild}
+          aria-label="Add a child"
+          className="mt-4 inline-flex h-9 w-9 items-center justify-center border border-[#111] bg-white text-xl leading-none text-[#111]"
+        >
+          +
+        </button>
       </div>
 
       <div className="mt-6 flex justify-center">
@@ -146,7 +238,7 @@ export function FamilyStatusScreen({
           disabled={!allowNext}
           className="min-h-10 rounded-md bg-navy px-8 text-[15px] font-medium text-white hover:bg-navy-dark disabled:cursor-not-allowed disabled:bg-crm-slate"
         >
-          Next →
+          Next Step →
         </button>
       </div>
     </FormCard>
@@ -155,4 +247,73 @@ export function FamilyStatusScreen({
 
 function RequiredMark() {
   return <span className="text-advise-rose"> *</span>;
+}
+
+function ChoiceField({
+  id,
+  label,
+  value,
+  options,
+  onChange,
+  required,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  options: string[];
+  onChange: (value: string) => void;
+  required: boolean;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-semibold text-crm-heading">
+        {label}
+        {required ? <RequiredMark /> : null}
+      </label>
+      <select
+        id={id}
+        required={required}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="mt-2 min-h-11 w-full rounded-lg border border-crm-taupe/35 bg-white px-3 text-base text-crm-text outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
+      >
+        <option value="" />
+        {options.map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function LineField({
+  id,
+  label,
+  value,
+  onChange,
+  required,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  required: boolean;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-semibold text-crm-heading">
+        {label}
+        {required ? <RequiredMark /> : null}
+      </label>
+      <input
+        id={id}
+        required={required}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="mt-2 min-h-11 w-full rounded-lg border border-crm-taupe/35 bg-white px-3 text-base text-crm-text outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
+      />
+    </div>
+  );
 }

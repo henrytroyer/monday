@@ -125,6 +125,7 @@ export interface VolunteerHistorySkillsLanguages {
   medical: string;
   travelledInternationally: 'yes' | 'no' | '';
   heardAbout: string[];
+  /** Optional detail written when Other is checked. Not required. */
   friendName: string;
   whyVolunteer: string;
   testimony: string;
@@ -133,21 +134,32 @@ export interface VolunteerHistorySkillsLanguages {
   otherSkills: string;
   leadership: 'yes' | 'no' | '';
   leadershipExperience: string;
+  leadershipPositions: string;
   languages: string[];
   otherLanguage: string;
+}
+
+/** One child traveling with the volunteer. Preview-only. Not a Monday field. */
+export interface VolunteerFamilyChild {
+  firstName: string;
+  lastName: string;
+  age: string;
+  gender: string;
+  notes: string;
 }
 
 /** Preview-only Family Status form. Not a Monday field. */
 export interface VolunteerFamilyStatus {
   maritalStatus: 'single' | 'dating' | 'engaged' | 'married' | '';
   childrenComing: 'yes' | 'no' | '';
-  familyMembers: string;
+  children: VolunteerFamilyChild[];
 }
 
 /** Preview-only Spouse Application form. Not a Monday field. */
 export interface VolunteerSpouseApplication {
   spouseJoining: 'yes' | 'no' | '';
-  name: string;
+  firstName: string;
+  lastName: string;
   email: string;
   phone: string;
   previousVolunteer: 'yes' | 'no' | '';
@@ -170,23 +182,31 @@ export interface VolunteerSpouseApplication {
 
 /** Preview-only Term of Service form. Not a Monday field. */
 export interface VolunteerTermOfService {
+  /** Ranked choices: top, second, then third. Empty strings keep an unused rank. */
   locationPreferences: string[];
   lengthOfTerm: '3-months' | 'other' | '';
   otherTerm: string;
   preferredDates: string;
   nearbyAirport: string;
+  /** Optional note from the schedule box. Older drafts omit it. */
+  specialRequest?: string;
 }
 
 /** Preview-only Other Contacts form. Not a Monday field. */
 export interface VolunteerOtherContacts {
   churchName: string;
-  pastorName: string;
+  pastorFirstName: string;
+  pastorLastName: string;
   pastorEmail: string;
   pastorPhone: string;
   parentsNames: string;
+  /** Optional. When true, the volunteer can mark Mom, Dad, or both as not alive. */
+  parentsNotAlive: boolean;
+  deceasedParents: ('mom' | 'dad')[];
   parentEmail: string;
   parentPhone: string;
-  emergencyName: string;
+  emergencyFirstName: string;
+  emergencyLastName: string;
   emergencyEmail: string;
   emergencyPhone: string;
   emergencyRelation: string[];
@@ -199,7 +219,10 @@ export interface VolunteerOtherContacts {
 
 /** Preview-only Guidelines agreement. Not a Monday field. */
 export interface VolunteerGuidelines {
+  /** True only when both page agreements are on. */
   agreed: boolean;
+  personalAgreed: boolean;
+  dressAgreed: boolean;
 }
 
 export type VolunteerNotificationSource = 'email' | 'portal';

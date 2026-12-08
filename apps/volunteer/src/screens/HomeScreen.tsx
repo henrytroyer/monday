@@ -4,6 +4,7 @@ import type {
   VolunteerApplicationStatus,
   VolunteerApplicationUpdate,
 } from '../contract/volunteerApi';
+import { PersistNote } from '../components/AutoSaveNote';
 import { FieldPurpose } from '../components/FieldPurpose';
 import { SectionWave } from '../components/SectionWave';
 import { washStyle } from '../components/TornWash';
@@ -18,7 +19,9 @@ import { CONNECTOR } from '../lib/stepConnector';
 import { DepartureProgressDialog } from '../components/DepartureProgressDialog';
 import { ServicePeriodInfo } from '../components/ServicePeriodInfo';
 import { ServicePeriodTimeline } from '../components/ServicePeriodTimeline';
+import { PreviewPlaceArrows } from '../components/PreviewPlaceArrows';
 import { greetingBackdrop, journeyArrived, journeyDestination, LOCAL_GUIDANCE_NOTE, showsLesvosGuidance } from '../lib/journey';
+import { locationForPreviewPlace, previewPlaceAt } from '../lib/previewPlace';
 import { stepFillPercent } from '../lib/formProgress';
 import { nextVolunteerAction } from '../lib/nextAction';
 import {
@@ -64,10 +67,14 @@ export function HomeScreen({
   onNotificationsOpenChange,
   onGoTo,
   onUpdateMe,
+  previewPlaceIndex = 0,
+  onPreviewPlaceStep,
 }: {
   me: VolunteerApplicationStatus;
   previewHome?: PreviewHomeIndex | null;
   onPreviewHomeChange?: (index: PreviewHomeIndex) => void;
+  previewPlaceIndex?: number;
+  onPreviewPlaceStep?: (delta: -1 | 1) => void;
   flightsUpload: StaffUploadStage;
   trainingUpload: StaffUploadStage;
   chatGroup: ChatGroupStage;
@@ -100,8 +107,13 @@ export function HomeScreen({
   const [progressOpen, setProgressOpen] = useState(false);
   const firstName = view.firstName || view.name.trim().split(/\s+/)[0] || view.name;
   const arrived = journeyArrived(view);
-  const destination = journeyDestination(view);
-  const lesvos = showsLesvosGuidance(view);
+  const place = onPreviewPlaceStep ? previewPlaceAt(previewPlaceIndex) : null;
+  const looked =
+    place == null
+      ? view
+      : { ...view, location: locationForPreviewPlace(view.location, place) };
+  const destination = journeyDestination(looked);
+  const lesvos = showsLesvosGuidance(looked);
   const backdrop = onField ? FIELD_HOME_BACKDROP : greetingBackdrop(destination.region);
   const showServicePeriod = !onField && destination.region !== 'germany';
 
@@ -160,6 +172,7 @@ export function HomeScreen({
         <h1 className="max-w-3xl text-balance font-display text-3xl font-medium leading-snug text-white! md:text-4xl">
           Hello {firstName}, welcome to the i58 volunteer portal
         </h1>
+        <PersistNote tone="onGradient" className="mt-4 max-w-md text-center" />
         <button
           type="button"
           onClick={beginApplication}
@@ -169,6 +182,13 @@ export function HomeScreen({
         </button>
       </div>
       {arrows}
+      {place && onPreviewPlaceStep ? (
+        <PreviewPlaceArrows
+          place={place}
+          raised={previewHome != null}
+          onStep={onPreviewPlaceStep}
+        />
+      ) : null}
       </>
     );
   }
@@ -234,6 +254,9 @@ export function HomeScreen({
             </div>
           </div>
         )}
+        {place && onPreviewPlaceStep ? (
+          <PreviewPlaceArrows place={place} onPhoto onStep={onPreviewPlaceStep} />
+        ) : null}
       </section>
 
       {onField ? null : (
@@ -428,7 +451,7 @@ function PreviewHomeArrows({
 }
 
 const footerPillClass =
-  'flex h-full w-full items-center justify-center gap-3 rounded-2xl bg-white px-3 py-2 ring-1 ring-navy/15 hover:ring-navy/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy sm:gap-4';
+  'flex h-full w-full items-center justify-center gap-3 rounded-2xl bg-white px-10 py-2 ring-1 ring-navy/15 hover:ring-navy/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy sm:gap-4';
 
 function FooterStepCopy({ label, title }: { label: string; title: string }) {
   return (

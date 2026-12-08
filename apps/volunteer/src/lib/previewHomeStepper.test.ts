@@ -5,6 +5,7 @@ import { FINAL_CHECKLIST_ITEMS } from './finalChecklist.ts';
 import {
   PREVIEW_HOME_LABELS,
   homeIndexFor,
+  homeUsesWhiteFooter,
   previewHomeStatus,
   showsApplicationProgress,
   type PreviewHomeIndex,
@@ -105,6 +106,14 @@ describe('preview home stepper', () => {
     assert.equal(showsApplicationProgress(previewHomeStatus(JANE_MILLER, 3), 3), false);
     assert.equal(showsApplicationProgress(previewHomeStatus(JANE_MILLER, 4), 4), false);
     assert.equal(showsApplicationProgress(JANE_MILLER, null), true);
+  });
+
+  it('uses the blue footer on preparation', () => {
+    assert.equal(homeUsesWhiteFooter(previewHomeStatus(JANE_MILLER, 0), 0), true);
+    assert.equal(homeUsesWhiteFooter(previewHomeStatus(JANE_MILLER, 1), 1), false);
+    assert.equal(homeUsesWhiteFooter(previewHomeStatus(JANE_MILLER, 2), 2), true);
+    assert.equal(homeUsesWhiteFooter(previewHomeStatus(JANE_MILLER, 3), 3), false);
+    assert.equal(homeUsesWhiteFooter(previewHomeStatus(JANE_MILLER, 4), 4), true);
   });
 
   it('fills the final check-list bubble from the items that are checked', () => {

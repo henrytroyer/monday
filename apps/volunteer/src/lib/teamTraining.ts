@@ -20,3 +20,15 @@ export function teamTrainingDetails(): TeamTrainingDetails {
     summary: SERVICE_TRAINING?.detail ?? '2-day training in Lancaster, PA. Lodging and meals provided.',
   };
 }
+
+export const TRAINING_HEADER_SRC = '/brand/training-header.jpg?v=2';
+
+export function trainingDetailLines(details: TeamTrainingDetails = teamTrainingDetails()): string[] {
+  return [
+    'Training details',
+    `When: ${details.dates}`,
+    `Length: ${details.length}`,
+    `Where: ${details.place}`,
+    `Included: ${details.lodging}`,
+  ];
+}

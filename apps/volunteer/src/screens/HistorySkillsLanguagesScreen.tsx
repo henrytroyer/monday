@@ -1,28 +1,30 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useSaveOnExit } from '../lib/useSaveOnExit';
 import type {
   VolunteerApplicationStatus,
   VolunteerHistorySkillsLanguages,
 } from '../contract/volunteerApi';
-import { BackButton } from '../components/BackButton';
+import { StepBack } from '../components/AutoSaveNote';
 import { FormCard } from '../components/FormCard';
 import {
   emptyHistorySkillsLanguages,
-  FRIEND_NAME_LABEL,
   HEAR_ABOUT_LABEL,
   HEAR_ABOUT_OPTIONS,
+  HEAR_ABOUT_OTHER_LABEL,
   HISTORY_BANNER,
+  isHistoryPageComplete,
   isHistorySkillsLanguagesComplete,
+  isSkillsPageComplete,
   LANGUAGES_BANNER,
   LANGUAGES_HINT,
   LANGUAGES_LABEL,
   LANGUAGE_OPTIONS,
-  LEADERSHIP_EXPERIENCE_LABEL,
+  LEADERSHIP_DURATION_LABEL,
   LEADERSHIP_EXPERIENCE_OPTIONS,
   LEADERSHIP_LABEL,
+  LEADERSHIP_POSITIONS_LABEL,
   MEDICAL_HINT,
   MEDICAL_LABEL,
-  needsReferralName,
   OCCUPATION_LABEL,
   OTHER_LANGUAGE_LABEL,
   OTHER_SKILLS_HINT,
@@ -38,27 +40,37 @@ import {
   YOUR_SKILLS_LABEL,
 } from '../process/historySkillsLanguages';
 
+type HistoryPage = 1 | 2 | 3;
+
 export function HistorySkillsLanguagesScreen({
   me,
   onBack,
   backLabel,
   onSave,
   onNext,
+  snapshot = false,
+  snapshotPage = 1,
 }: {
   me: VolunteerApplicationStatus;
   onBack: () => void;
   backLabel: 'Back' | 'Home';
   onSave: (draft: VolunteerHistorySkillsLanguages) => void;
   onNext: (draft: VolunteerHistorySkillsLanguages) => void;
+  /** Read-only copy of one filled page for the My Info document. */
+  snapshot?: boolean;
+  snapshotPage?: HistoryPage;
 }) {
   const [draft, setDraft] = useState<VolunteerHistorySkillsLanguages>(
     () => me.historySkillsLanguages ?? emptyHistorySkillsLanguages(),
   );
+  const [page, setPage] = useState<HistoryPage>(snapshot ? snapshotPage : 1);
   const allowNext = isHistorySkillsLanguagesComplete(draft);
   useSaveOnExit(draft, onSave);
-  const requireReferralName = needsReferralName(draft.heardAbout);
-  const requireOtherSkills = draft.skills.includes('Other');
-  const requireLeadershipExperience = draft.leadership === 'yes';
+  useEffect(() => {
+    if (snapshot || page === 1) return;
+    document.querySelector('.paper-form')?.scrollIntoView({ block: 'start' });
+  }, [page, snapshot]);
+  const requireLeadership = draft.leadership === 'yes';
   const requireOtherLanguage = draft.languages.includes('Other');
 
   function patch<K extends keyof VolunteerHistorySkillsLanguages>(
@@ -77,16 +89,36 @@ export function HistorySkillsLanguagesScreen({
     }));
   }
 
+  function cyclePage(direction: -1 | 1) {
+    setPage((current) => {
+      const next = current + direction;
+      if (next < 1) return 3;
+      if (next > 3) return 1;
+      return next as HistoryPage;
+    });
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!allowNext) return;
+    if (!allowNext || page !== 3) return;
     onNext(draft);
   }
 
   return (
-    <FormCard onSubmit={handleSubmit}>
-      <BackButton label={backLabel} onClick={onBack} />
+    <FormCard paper onSubmit={handleSubmit}>
+      <StepBack
+        view="history-skills-languages"
+        label={backLabel}
+        onClick={onBack}
+        onPageBack={
+          page === 1
+            ? undefined
+            : () => setPage((current) => (current - 1) as HistoryPage)
+        }
+      />
 
+      {page === 1 ? (
+        <>
       <SectionBanner className="mt-5">{HISTORY_BANNER}</SectionBanner>
       <hr className="mt-3 border-crm-taupe/40" />
 
@@ -94,11 +126,13 @@ export function HistorySkillsLanguagesScreen({
         id="hsl-medical"
         label={MEDICAL_LABEL}
         hint={MEDICAL_HINT}
+        required={false}
         className="mt-5"
       >
         <TextArea
           id="hsl-medical"
           rows={3}
+          required={false}
           value={draft.medical}
           onChange={(value) => patch('medical', value)}
         />
@@ -134,19 +168,16 @@ export function HistorySkillsLanguagesScreen({
               {option.label}
             </label>
           ))}
+          <input
+            id="hsl-hear-about-other"
+            aria-label={HEAR_ABOUT_OTHER_LABEL}
+            disabled={!draft.heardAbout.includes('other')}
+            value={draft.friendName}
+            onChange={(event) => patch('friendName', event.target.value)}
+            className="hear-about-other"
+          />
         </div>
       </fieldset>
-
-      <GrayBox className="mt-4">
-        <LabeledField id="hsl-friend-name" label={FRIEND_NAME_LABEL}>
-          <TextInput
-            id="hsl-friend-name"
-            required={requireReferralName}
-            value={draft.friendName}
-            onChange={(value) => patch('friendName', value)}
-          />
-        </LabeledField>
-      </GrayBox>
 
       <LabeledField
         id="hsl-why"
@@ -175,8 +206,16 @@ export function HistorySkillsLanguagesScreen({
           onChange={(value) => patch('testimony', value)}
         />
       </LabeledField>
+      <ContinueButton
+        disabled={!isHistoryPageComplete(draft)}
+        onClick={() => setPage(2)}
+      />
+        </>
+      ) : null}
 
-      <SectionBanner className="mt-8">{SKILLS_BANNER}</SectionBanner>
+      {page === 2 ? (
+        <>
+      <SectionBanner className="mt-5">{SKILLS_BANNER}</SectionBanner>
 
       <LabeledField
         id="hsl-occupation"
@@ -208,12 +247,13 @@ export function HistorySkillsLanguagesScreen({
         id="hsl-other-skills"
         label={OTHER_SKILLS_LABEL}
         hint={OTHER_SKILLS_HINT}
+        required={false}
         className="mt-5"
       >
         <TextArea
           id="hsl-other-skills"
           rows={3}
-          required={requireOtherSkills}
+          required={false}
           value={draft.otherSkills}
           onChange={(value) => patch('otherSkills', value)}
         />
@@ -232,12 +272,13 @@ export function HistorySkillsLanguagesScreen({
 
       <GrayBox className="mt-4">
         <LabeledField
-          id="hsl-leadership-experience"
-          label={LEADERSHIP_EXPERIENCE_LABEL}
+          id="hsl-leadership-duration"
+          label={LEADERSHIP_DURATION_LABEL}
+          required={requireLeadership}
         >
           <NativeSelect
-            id="hsl-leadership-experience"
-            required={requireLeadershipExperience}
+            id="hsl-leadership-duration"
+            required={requireLeadership}
             value={draft.leadershipExperience}
             onChange={(value) => patch('leadershipExperience', value)}
             options={[...LEADERSHIP_EXPERIENCE_OPTIONS]}
@@ -245,7 +286,31 @@ export function HistorySkillsLanguagesScreen({
         </LabeledField>
       </GrayBox>
 
-      <SectionBanner className="mt-8">{LANGUAGES_BANNER}</SectionBanner>
+      <LabeledField
+        id="hsl-leadership-positions"
+        label={LEADERSHIP_POSITIONS_LABEL}
+        required={requireLeadership}
+        className="mt-5"
+      >
+        <TextArea
+          id="hsl-leadership-positions"
+          rows={4}
+          required={requireLeadership}
+          value={draft.leadershipPositions}
+          onChange={(value) => patch('leadershipPositions', value)}
+          className="lines-4"
+        />
+      </LabeledField>
+      <ContinueButton
+        disabled={!isSkillsPageComplete(draft)}
+        onClick={() => setPage(3)}
+      />
+        </>
+      ) : null}
+
+      {page === 3 ? (
+        <>
+      <SectionBanner className="mt-5">{LANGUAGES_BANNER}</SectionBanner>
 
       <LabeledField
         id="hsl-languages"
@@ -278,10 +343,70 @@ export function HistorySkillsLanguagesScreen({
           disabled={!allowNext}
           className="min-h-10 rounded-md bg-navy px-8 text-[15px] font-medium text-white hover:bg-navy-dark disabled:cursor-not-allowed disabled:bg-crm-slate"
         >
-          Next →
+          Next Step →
         </button>
       </div>
+        </>
+      ) : null}
+
+      {snapshot ? null : <PreviewPageArrows page={page} onCycle={cyclePage} />}
     </FormCard>
+  );
+}
+
+function PreviewPageArrows({
+  page,
+  onCycle,
+}: {
+  page: HistoryPage;
+  onCycle: (direction: -1 | 1) => void;
+}) {
+  return (
+    <div className="mt-8">
+      <div className="flex items-center justify-center gap-4">
+        <button
+          type="button"
+          aria-label="Previous history page"
+          onClick={() => onCycle(-1)}
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-navy text-lg text-white"
+        >
+          ←
+        </button>
+        <p className="text-sm font-semibold text-navy">Page {page} / 3</p>
+        <button
+          type="button"
+          aria-label="Next history page"
+          onClick={() => onCycle(1)}
+          className="flex h-11 w-11 items-center justify-center rounded-full bg-navy text-lg text-white"
+        >
+          →
+        </button>
+      </div>
+      <p className="mt-1 text-center text-xs font-semibold text-crm-terracotta">
+        Temporary page arrows. Remove before production.
+      </p>
+    </div>
+  );
+}
+
+function ContinueButton({
+  disabled,
+  onClick,
+}: {
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <div className="mt-6 flex justify-center">
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={onClick}
+        className="min-h-10 rounded-md bg-navy px-8 text-[15px] font-medium text-white hover:bg-navy-dark disabled:cursor-not-allowed disabled:bg-crm-slate"
+      >
+        Continue
+      </button>
+    </div>
   );
 }
 
@@ -309,12 +434,14 @@ function LabeledField({
   id,
   label,
   hint,
+  required = true,
   className = '',
   children,
 }: {
   id: string;
   label: string;
   hint?: string;
+  required?: boolean;
   className?: string;
   children: ReactNode;
 }) {
@@ -322,7 +449,7 @@ function LabeledField({
     <div className={className}>
       <label htmlFor={id} className="block text-sm font-semibold text-crm-heading">
         {label}
-        <RequiredMark />
+        {required ? <RequiredMark /> : null}
       </label>
       {hint ? <p className="text-xs text-crm-slate">{hint}</p> : null}
       {children}
@@ -372,12 +499,14 @@ function TextArea({
   value,
   onChange,
   required = true,
+  className = '',
 }: {
   id: string;
   rows: number;
   value: string;
   onChange: (value: string) => void;
   required?: boolean;
+  className?: string;
 }) {
   return (
     <textarea
@@ -386,7 +515,7 @@ function TextArea({
       rows={rows}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="mt-2 w-full resize-y rounded-lg border border-crm-taupe/35 bg-white px-3 py-2 text-base text-crm-text outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
+      className={`mt-2 w-full resize-y rounded-lg border border-crm-taupe/35 bg-white px-3 py-2 text-base text-crm-text outline-none focus:border-navy focus:ring-2 focus:ring-navy/15 ${className}`}
     />
   );
 }
@@ -465,6 +594,16 @@ function MultiSelect({
   onChange: (next: string[]) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function closeOnOutside(event: PointerEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', closeOnOutside);
+    return () => document.removeEventListener('pointerdown', closeOnOutside);
+  }, [open]);
 
   function toggle(option: string) {
     onChange(
@@ -475,7 +614,7 @@ function MultiSelect({
   }
 
   return (
-    <div className="relative mt-2">
+    <div ref={rootRef} className="relative mt-2">
       <button
         id={id}
         type="button"

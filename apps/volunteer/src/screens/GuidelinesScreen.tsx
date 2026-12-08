@@ -1,10 +1,10 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useSaveOnExit } from '../lib/useSaveOnExit';
 import type {
   VolunteerApplicationStatus,
   VolunteerGuidelines,
 } from '../contract/volunteerApi';
-import { BackButton } from '../components/BackButton';
+import { StepBack } from '../components/AutoSaveNote';
 import { FormCard } from '../components/FormCard';
 import { SubmissionThanksOverlay } from '../components/SubmissionThanksOverlay';
 import {
@@ -19,12 +19,15 @@ import {
   DRESS_CODE_LADIES_HEADING,
   DRESS_CODE_MEN_BULLETS,
   DRESS_CODE_MEN_HEADING,
-  emptyGuidelines,
   GUIDELINES_BANNER,
   isGuidelinesComplete,
+  isPersonalConductAgreed,
+  normalizeGuidelines,
   PERSONAL_CONDUCT_BULLETS,
   PERSONAL_CONDUCT_HEADING,
 } from '../process/guidelines';
+
+type GuidelinesPage = 1 | 2;
 
 export function GuidelinesScreen({
   me,
@@ -33,6 +36,8 @@ export function GuidelinesScreen({
   onSave,
   onSubmit,
   onFinished,
+  snapshot = false,
+  snapshotPage = 1,
 }: {
   me: VolunteerApplicationStatus;
   onBack: () => void;
@@ -40,98 +45,152 @@ export function GuidelinesScreen({
   onSave: (draft: VolunteerGuidelines) => void;
   onSubmit: (draft: VolunteerGuidelines) => void;
   onFinished: () => void;
+  /** Read-only copy of one filled page for the My Info document. */
+  snapshot?: boolean;
+  snapshotPage?: GuidelinesPage;
 }) {
-  const [draft, setDraft] = useState<VolunteerGuidelines>(
-    () => me.guidelines ?? emptyGuidelines(),
+  const [draft, setDraft] = useState<VolunteerGuidelines>(() =>
+    normalizeGuidelines(me.guidelines),
   );
-  useSaveOnExit(draft, onSave);
+  const [page, setPage] = useState<GuidelinesPage>(snapshot ? snapshotPage : 1);
   const [submitted, setSubmitted] = useState(false);
+  useSaveOnExit(draft, onSave);
   const allowSubmit = isGuidelinesComplete(draft);
+  useEffect(() => {
+    if (snapshot || page === 1) return;
+    document.querySelector('.paper-form')?.scrollIntoView({ block: 'start' });
+  }, [page, snapshot]);
+
+  function toggleAgreement(key: 'personalAgreed' | 'dressAgreed') {
+    setDraft((current) => {
+      const next = { ...current, [key]: !current[key] };
+      return { ...next, agreed: next.personalAgreed && next.dressAgreed };
+    });
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!allowSubmit) return;
+    if (!allowSubmit || page !== 2) return;
     onSubmit(draft);
     setSubmitted(true);
   }
 
   return (
     <>
-      <FormCard onSubmit={handleSubmit} hidden={submitted} className={submitted ? 'invisible' : undefined}>
-        <BackButton label={backLabel} onClick={onBack} />
+      <FormCard paper onSubmit={handleSubmit} hidden={submitted} className={submitted ? 'invisible' : undefined}>
+        <StepBack
+          view="guidelines"
+          label={backLabel}
+          onClick={onBack}
+          onPageBack={page === 1 ? undefined : () => setPage(1)}
+        />
 
         <p className="mt-5 rounded-lg bg-navy px-4 py-2.5 text-sm font-semibold text-white">
           {GUIDELINES_BANNER}
         </p>
 
-        <SectionHeading>{PERSONAL_CONDUCT_HEADING}</SectionHeading>
-        <BulletList items={PERSONAL_CONDUCT_BULLETS} />
-        <hr className="mt-6 border-crm-taupe/40" />
-
-        <SectionHeading>{DRESS_CODE_HEADING}</SectionHeading>
-        <p className="mt-4 text-sm font-semibold text-crm-heading">
-          {DRESS_CODE_LADIES_HEADING}
-        </p>
-        <BulletList items={DRESS_CODE_LADIES_BULLETS} />
-        <p className="mt-4 text-sm font-semibold text-crm-heading">
-          {DRESS_CODE_MEN_HEADING}
-        </p>
-        <BulletList items={DRESS_CODE_MEN_BULLETS} />
-        <p className="mt-4 text-sm italic leading-relaxed text-crm-heading">
-          {DRESS_CODE_BRACELET_NOTE}
-        </p>
-        <p className="mt-4 text-sm font-semibold text-crm-heading">
-          {DRESS_CODE_GENERAL_HEADING}
-        </p>
-        <BulletList items={DRESS_CODE_GENERAL_BULLETS} />
-
-        <div className="mt-8 flex items-center gap-4 text-xs font-medium text-crm-slate">
-          <span className="h-px flex-1 bg-crm-taupe/40" />
-          {AGREEMENT_SECTION}
-          <span className="h-px flex-1 bg-crm-taupe/40" />
-        </div>
-
-        <p className="mt-5 text-sm font-semibold text-crm-heading">
-          {AGREEMENT_LABEL}
-          <span className="text-advise-rose"> *</span>
-        </p>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={draft.agreed}
-          aria-label={AGREEMENT_LABEL}
-          onClick={() => setDraft({ agreed: !draft.agreed })}
-          className={`mt-3 flex h-7 w-12 items-center rounded-full p-0.5 transition-colors ${
-            draft.agreed ? 'bg-navy' : 'bg-crm-taupe/60'
-          }`}
-        >
-          <span
-            className={`h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${
-              draft.agreed ? 'translate-x-5' : 'translate-x-0'
-            }`}
-          />
-        </button>
-
-        <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-navy">
-          <div className="flex gap-3">
-            <span aria-hidden="true" className="mt-0.5 shrink-0">
-              ℹ️
-            </span>
-            <p>{AGREEMENT_NOTE}</p>
-          </div>
-        </div>
-
-        <div className="mt-6 flex justify-center">
-          <button
-            type="submit"
-            disabled={!allowSubmit}
-            className="min-h-10 rounded-md bg-navy px-8 text-[15px] font-medium text-white hover:bg-navy-dark disabled:cursor-not-allowed disabled:bg-crm-slate"
-          >
-            Submit
-          </button>
-        </div>
+        {page === 1 ? (
+          <>
+            <SectionHeading>{PERSONAL_CONDUCT_HEADING}</SectionHeading>
+            <BulletList items={PERSONAL_CONDUCT_BULLETS} />
+            <p className="mt-4 text-sm font-semibold text-crm-heading">
+              {DRESS_CODE_GENERAL_HEADING}
+            </p>
+            <BulletList items={DRESS_CODE_GENERAL_BULLETS} />
+            <AgreementToggle
+              checked={draft.personalAgreed}
+              onToggle={() => toggleAgreement('personalAgreed')}
+            />
+            <div className="mt-6 flex justify-center">
+              <button
+                type="button"
+                disabled={!isPersonalConductAgreed(draft)}
+                onClick={() => setPage(2)}
+                className="min-h-10 rounded-md bg-navy px-8 text-[15px] font-medium text-white hover:bg-navy-dark disabled:cursor-not-allowed disabled:bg-crm-slate"
+              >
+                Continue
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <SectionHeading>{DRESS_CODE_HEADING}</SectionHeading>
+            <p className="mt-4 text-sm font-semibold text-crm-heading">
+              {DRESS_CODE_LADIES_HEADING}
+            </p>
+            <BulletList items={DRESS_CODE_LADIES_BULLETS} />
+            <p className="mt-4 text-sm font-semibold text-crm-heading">
+              {DRESS_CODE_MEN_HEADING}
+            </p>
+            <BulletList items={DRESS_CODE_MEN_BULLETS} />
+            <p className="mt-4 text-sm italic leading-relaxed text-crm-heading">
+              {DRESS_CODE_BRACELET_NOTE}
+            </p>
+            <AgreementToggle
+              checked={draft.dressAgreed}
+              onToggle={() => toggleAgreement('dressAgreed')}
+            />
+            <div className="mt-6 flex justify-center">
+              <button
+                type="submit"
+                disabled={!allowSubmit}
+                className="min-h-10 rounded-md bg-navy px-8 text-[15px] font-medium text-white hover:bg-navy-dark disabled:cursor-not-allowed disabled:bg-crm-slate"
+              >
+                Submit
+              </button>
+            </div>
+          </>
+        )}
       </FormCard>
       {submitted ? <SubmissionThanksOverlay onFinished={onFinished} /> : null}
+    </>
+  );
+}
+
+function AgreementToggle({
+  checked,
+  onToggle,
+}: {
+  checked: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <>
+      <div className="mt-8 flex items-center gap-4 text-xs font-medium text-crm-slate">
+        <span className="h-px flex-1 bg-crm-taupe/40" />
+        {AGREEMENT_SECTION}
+        <span className="h-px flex-1 bg-crm-taupe/40" />
+      </div>
+
+      <p className="mt-5 text-sm font-semibold text-crm-heading">
+        {AGREEMENT_LABEL}
+        <span className="text-advise-rose"> *</span>
+      </p>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={AGREEMENT_LABEL}
+        onClick={onToggle}
+        className={`mt-3 flex h-7 w-12 items-center rounded-full p-0.5 transition-colors ${
+          checked ? 'bg-navy' : 'bg-crm-taupe/60'
+        }`}
+      >
+        <span
+          className={`h-6 w-6 rounded-full bg-white shadow-sm transition-transform ${
+            checked ? 'translate-x-5' : 'translate-x-0'
+          }`}
+        />
+      </button>
+
+      <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm text-navy">
+        <div className="flex gap-3">
+          <span aria-hidden="true" className="mt-0.5 shrink-0">
+            ℹ️
+          </span>
+          <p>{AGREEMENT_NOTE}</p>
+        </div>
+      </div>
     </>
   );
 }

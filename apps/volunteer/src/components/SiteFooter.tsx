@@ -4,7 +4,7 @@ export function SiteFooter({
   tone = 'soft',
   pin = true,
 }: {
-  tone?: 'soft' | 'white' | 'sand' | 'deep' | 'gradient';
+  tone?: 'soft' | 'white' | 'sand' | 'deep';
   pin?: boolean;
 }) {
   const surface =
@@ -12,11 +12,9 @@ export function SiteFooter({
       ? 'border-t border-sand/80 bg-white text-navy'
       : tone === 'sand'
         ? 'bg-sand text-navy'
-        : tone === 'gradient'
-          ? 'bg-gradient-to-b from-[#667b96] via-[#647fa8] to-[#224a6d] text-white'
-          : tone === 'deep'
-            ? 'bg-[#365a7e] text-white'
-            : 'bg-[#667b96] text-white';
+        : tone === 'deep'
+          ? 'bg-[#365a7e] text-white'
+          : 'bg-[#667b96] text-white';
   const verse = tone === 'white' || tone === 'sand' ? 'text-crm-slate' : 'text-white/80';
 
   return (

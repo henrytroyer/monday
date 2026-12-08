@@ -1,10 +1,12 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { VolunteerApplicationStatus, VolunteerApplicationUpdate } from '../contract/volunteerApi';
+import { ApplicationDocument } from '../components/ApplicationDocument';
 import { DocumentCopy } from '../components/DocumentCopy';
 import { TextField } from '../components/Field';
 import { PreviewStageArrows } from '../components/PreparationDocumentsBand';
-import { ItineraryImage, PassportImage } from '../components/TravelCopies';
+import { ItineraryPreviewDialog, ItineraryThumb, PassportImage } from '../components/TravelCopies';
 import { itinerariesForPlace } from '../lib/flightItinerary';
+import { locationForPreviewPlace, previewPlaceAt } from '../lib/previewPlace';
 import {
   NOT_ON_FILE,
   contactDraftFor,
@@ -22,31 +24,30 @@ import { COORDINATOR_EMAIL } from '../lib/volunteerGuide';
 
 type SectionId = 'profile' | 'passport' | 'flights' | 'documents';
 
-const FLIGHT_PLACES = ['Greece', 'Germany'] as const;
-
 export function VolunteerInfoScreen({
   me,
   onUpdateMe,
+  previewPlaceIndex,
+  onPreviewPlaceStep,
 }: {
   me: VolunteerApplicationStatus;
   onUpdateMe: (next: VolunteerApplicationUpdate) => void;
+  previewPlaceIndex: number;
+  onPreviewPlaceStep: (delta: -1 | 1) => void;
 }) {
   const info = myInfoFor(me);
-  const [flightPlaceIndex, setFlightPlaceIndex] = useState(() =>
-    /germany/i.test(info.location) ? 1 : 0,
-  );
-  const flightPlace = FLIGHT_PLACES[flightPlaceIndex] ?? 'Greece';
+  const flightPlace = previewPlaceAt(previewPlaceIndex);
   const shownFlights = itinerariesForPlace(info.name, flightPlace).map(myInfoFlightsFrom);
   const [copied, setCopied] = useState<string | null>(null);
   const [openDocument, setOpenDocument] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<MyInfoContactDraft>(() => contactDraftFor(me));
   const photoInputRef = useRef<HTMLInputElement>(null);
-  const cover = /germany/i.test(info.location)
-    ? GERMANY_GREETING_BACKDROP
-    : HOME_GREETING_BACKDROP;
+  const cover =
+    flightPlace === 'Germany' ? GERMANY_GREETING_BACKDROP : HOME_GREETING_BACKDROP;
+  const shownLocation = locationForPreviewPlace(info.location, flightPlace);
   const onFile = info.documents.filter((document) => document.onFile).length;
-  const role = [info.location, info.term].filter((part) => part !== NOT_ON_FILE).join(' · ');
+  const role = [shownLocation, info.term].filter((part) => part !== NOT_ON_FILE).join(' · ');
 
   function beginEdit() {
     setDraft(contactDraftFor(me));
@@ -84,17 +85,17 @@ export function VolunteerInfoScreen({
           <img
             src={cover}
             alt=""
-            className={`h-36 w-full object-cover object-center sm:h-44 ${
+            className={`relative z-0 h-36 w-full object-cover object-center sm:h-44 ${
               cover === HOME_GREETING_BACKDROP ? 'brightness-110' : ''
             }`}
           />
-          <div className="mx-auto w-full max-w-6xl px-5 pb-5 sm:px-6">
+          <div className="relative z-10 mx-auto w-full max-w-6xl px-5 pb-5 sm:px-6">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="flex items-end gap-4">
                   <img
                     src={photo}
                     alt=""
-                    className="-mt-12 h-24 w-24 shrink-0 rounded-full bg-white object-cover object-[center_18%] ring-4 ring-white"
+                    className="relative z-10 -mt-12 h-24 w-24 shrink-0 rounded-full bg-white object-cover object-[center_18%] ring-4 ring-white"
                   />
                   <div className="min-w-0 pb-1">
                     <h1 className="font-display text-2xl font-extrabold leading-tight text-navy sm:text-3xl">
@@ -272,6 +273,7 @@ export function VolunteerInfoScreen({
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 md:gap-4">
           <InfoCard id="documents" title="Documents">
             <ul className="grid gap-3 sm:grid-cols-2">
+              <ApplicationDocument me={me} />
               {info.documents.map((document) => (
                 <DocumentSnapshot
                   key={document.id}
@@ -339,13 +341,10 @@ export function VolunteerInfoScreen({
                   )}
                   <div className="mt-4">
                     <PreviewStageArrows
-                      previousLabel="Previous flight destination"
-                      nextLabel="Next flight destination"
-                      onStep={(delta) =>
-                        setFlightPlaceIndex(
-                          (index) => (index + delta + FLIGHT_PLACES.length) % FLIGHT_PLACES.length,
-                        )
-                      }
+                      previousLabel="Previous destination"
+                      nextLabel="Next destination"
+                      note={`${flightPlace} · Remove before production`}
+                      onStep={onPreviewPlaceStep}
                     />
                   </div>
                 </InfoCard>
@@ -367,31 +366,76 @@ function FlightTicket({
   copied: string | null;
   onCopy: (id: string, value: string) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+
+  function openItinerary() {
+    setOpen(true);
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    openItinerary();
+  }
+
   return (
-    <RecordSnapshot thumb={<ItineraryImage flights={flights} place={place} />}>
-      <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-navy/45">
-        {flights.airlineLabel || 'Flights'}
-      </p>
-      <div className="mt-2 h-px w-10 bg-crm-terracotta" />
-      <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-navy/45">
-        Record locator
-      </p>
-      <div className="font-display text-base font-extrabold leading-tight text-navy">
-        <CopyValue
-          id={flights.recordLocator}
-          value={flights.recordLocator}
-          copied={copied}
-          onCopy={onCopy}
-        />
-      </div>
-    </RecordSnapshot>
+    <>
+      <RecordSnapshot
+        thumb={<ItineraryThumb place={place} />}
+        onOpen={openItinerary}
+        onKeyDown={onKeyDown}
+        label={`View itinerary ${flights.recordLocator}`}
+      >
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-navy/45">
+          {flights.airlineLabel || 'Flights'}
+        </p>
+        <div className="mt-2 h-px w-10 bg-crm-terracotta" />
+        <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-navy/45">
+          Record locator
+        </p>
+        <div className="font-display text-base font-extrabold leading-tight text-navy">
+          <CopyValue
+            id={flights.recordLocator}
+            value={flights.recordLocator}
+            copied={copied}
+            onCopy={onCopy}
+          />
+        </div>
+      </RecordSnapshot>
+      {open ? <ItineraryPreviewDialog flights={flights} place={place} onClose={close} /> : null}
+    </>
   );
 }
 
-function RecordSnapshot({ children, thumb }: { children: ReactNode; thumb?: ReactNode }) {
+function RecordSnapshot({
+  children,
+  thumb,
+  onOpen,
+  onKeyDown,
+  label,
+}: {
+  children: ReactNode;
+  thumb?: ReactNode;
+  onOpen?: () => void;
+  onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void;
+  label?: string;
+}) {
   return (
     <div className="rounded-2xl bg-crm-surface p-3">
-      <div className="flex items-center gap-3 rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-sand/80">
+      <div
+        role={onOpen ? 'button' : undefined}
+        tabIndex={onOpen ? 0 : undefined}
+        aria-label={label}
+        aria-haspopup={onOpen ? 'dialog' : undefined}
+        onClick={onOpen}
+        onKeyDown={onKeyDown}
+        className={`flex items-center gap-3 rounded-xl bg-white px-4 py-3 shadow-sm ring-1 ring-sand/80 ${
+          onOpen
+            ? 'cursor-pointer hover:ring-navy/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy'
+            : ''
+        }`}
+      >
         <div className="min-w-0 flex-1">{children}</div>
         {thumb}
       </div>
@@ -628,7 +672,10 @@ function CopyValue({
       <span className="font-display text-base font-extrabold leading-tight tracking-wide">{value}</span>
       <button
         type="button"
-        onClick={() => onCopy(id, value)}
+        onClick={(event) => {
+          event.stopPropagation();
+          onCopy(id, value);
+        }}
         className="rounded-full bg-crm-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-navy hover:bg-sand/70"
       >
         {copied === id ? 'Copied' : 'Copy'}

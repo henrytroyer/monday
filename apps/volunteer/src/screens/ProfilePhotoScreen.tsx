@@ -4,7 +4,7 @@ import type {
   VolunteerApplicationStatus,
   VolunteerProfilePhoto,
 } from '../contract/volunteerApi';
-import { BackButton } from '../components/BackButton';
+import { StepBack } from '../components/AutoSaveNote';
 import { FormCard } from '../components/FormCard';
 import {
   emptyProfilePhoto,
@@ -67,8 +67,8 @@ export function ProfilePhotoScreen({
   }
 
   return (
-    <FormCard onSubmit={handleSubmit}>
-      <BackButton label={backLabel} onClick={onBack} />
+    <FormCard paper onSubmit={handleSubmit}>
+      <StepBack view="profile-photo" label={backLabel} onClick={onBack} />
 
       <p className="mt-5 rounded-lg bg-navy px-4 py-2.5 text-sm font-semibold text-white">
         {PROFILE_PHOTO_BANNER}
@@ -101,7 +101,7 @@ export function ProfilePhotoScreen({
         <img
           src={ID_PHOTO_EXAMPLE_SRC}
           alt={ID_PHOTO_EXAMPLE_ALT}
-          className="h-40 w-auto object-contain"
+          className="h-44 w-auto border border-[#111] object-contain"
         />
       </div>
 
@@ -158,7 +158,7 @@ export function ProfilePhotoScreen({
           disabled={!allowNext}
           className="min-h-10 rounded-md bg-navy px-8 text-[15px] font-medium text-white hover:bg-navy-dark disabled:cursor-not-allowed disabled:bg-crm-slate"
         >
-          Next →
+          Next Step →
         </button>
       </div>
     </FormCard>
