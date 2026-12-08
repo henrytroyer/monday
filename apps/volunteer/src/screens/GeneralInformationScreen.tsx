@@ -4,12 +4,11 @@ import type {
   VolunteerApplicationStatus,
   VolunteerGeneralInformation,
 } from '../contract/volunteerApi';
-import { BackButton } from '../components/BackButton';
+import { StepBack } from '../components/AutoSaveNote';
 import { FormCard } from '../components/FormCard';
 import {
   BIRTHDATE_LABEL,
   CITY_LABEL,
-  COUNTRY_HINT,
   COUNTRY_LABEL,
   emptyGeneralInformation,
   GENDER_LABEL,
@@ -18,11 +17,15 @@ import {
   PHONE_HINT,
   PHONE_LABEL,
   POSTAL_LABEL,
-  STATE_HINT,
   STATE_LABEL,
   STREET_LABEL,
   VOLUNTEER_INFO_BANNER,
 } from '../process/generalInformation';
+import {
+  isRegionForCountry,
+  MAILING_COUNTRIES,
+  regionsForCountry,
+} from '../process/mailingLocations';
 
 export function GeneralInformationScreen({
   me,
@@ -50,6 +53,14 @@ export function GeneralInformationScreen({
     setDraft((current) => ({ ...current, [key]: value }));
   }
 
+  function setCountry(country: string) {
+    setDraft((current) => ({
+      ...current,
+      country,
+      state: isRegionForCountry(country, current.state) ? current.state : '',
+    }));
+  }
+
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!allowNext) return;
@@ -57,8 +68,8 @@ export function GeneralInformationScreen({
   }
 
   return (
-    <FormCard onSubmit={handleSubmit}>
-      <BackButton label={backLabel} onClick={onBack} />
+    <FormCard paper onSubmit={handleSubmit}>
+      <StepBack view="general-information" label={backLabel} onClick={onBack} />
 
       <SectionBanner>{VOLUNTEER_INFO_BANNER}</SectionBanner>
       <hr className="mt-3 border-crm-taupe/40" />
@@ -148,18 +159,21 @@ export function GeneralInformationScreen({
           onChange={(event) => patch('city', event.target.value)}
         />
       </LabeledField>
-      <LabeledField
-        id="general-state"
-        label={STATE_LABEL}
-        hint={STATE_HINT}
-        className="mt-5"
-      >
-        <TextInput
+      <LabeledField id="general-country" label={COUNTRY_LABEL} className="mt-5">
+        <ChoiceSelect
+          id="general-country"
+          autoComplete="country-name"
+          value={draft.country}
+          onChange={setCountry}
+          options={[...MAILING_COUNTRIES]}
+        />
+      </LabeledField>
+      <LabeledField id="general-state" label={STATE_LABEL} className="mt-5">
+        <RegionSelect
           id="general-state"
-          placeholder="IL/British Columbia"
-          autoComplete="address-level1"
+          country={draft.country}
           value={draft.state}
-          onChange={(event) => patch('state', event.target.value)}
+          onChange={(state) => patch('state', state)}
         />
       </LabeledField>
       <LabeledField id="general-postal" label={POSTAL_LABEL} className="mt-5">
@@ -170,20 +184,6 @@ export function GeneralInformationScreen({
           onChange={(event) => patch('postalCode', event.target.value)}
         />
       </LabeledField>
-      <LabeledField
-        id="general-country"
-        label={COUNTRY_LABEL}
-        hint={COUNTRY_HINT}
-        className="mt-5"
-      >
-        <TextInput
-          id="general-country"
-          placeholder="USA/Canada"
-          autoComplete="country-name"
-          value={draft.country}
-          onChange={(event) => patch('country', event.target.value)}
-        />
-      </LabeledField>
 
       <div className="mt-6 flex justify-center">
         <button
@@ -191,7 +191,7 @@ export function GeneralInformationScreen({
           disabled={!allowNext}
           className="min-h-10 rounded-md bg-navy px-8 text-[15px] font-medium text-white hover:bg-navy-dark disabled:cursor-not-allowed disabled:bg-crm-slate"
         >
-          Next →
+          Next Step →
         </button>
       </div>
     </FormCard>
@@ -240,6 +240,75 @@ function LabeledField({
       {hint ? <p className="text-xs text-crm-slate">{hint}</p> : null}
       {children}
     </div>
+  );
+}
+
+function ChoiceSelect({
+  id,
+  value,
+  onChange,
+  options,
+  autoComplete,
+}: {
+  id: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: string[];
+  autoComplete?: string;
+}) {
+  return (
+    <select
+      id={id}
+      required
+      autoComplete={autoComplete}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className="mt-2 min-h-11 w-full rounded-lg border border-crm-taupe/35 bg-white px-3 text-base text-crm-text outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
+    >
+      <option value="" />
+      {options.map((option) => (
+        <option key={option} value={option}>
+          {option}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function RegionSelect({
+  id,
+  country,
+  value,
+  onChange,
+}: {
+  id: string;
+  country: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const groups = country
+    ? MAILING_COUNTRIES.filter((name) => name === country)
+    : MAILING_COUNTRIES;
+  return (
+    <select
+      id={id}
+      required
+      autoComplete="address-level1"
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+      className="mt-2 min-h-11 w-full rounded-lg border border-crm-taupe/35 bg-white px-3 text-base text-crm-text outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
+    >
+      <option value="" />
+      {groups.map((name) => (
+        <optgroup key={name} label={name}>
+          {regionsForCountry(name).map((region) => (
+            <option key={region} value={region}>
+              {region}
+            </option>
+          ))}
+        </optgroup>
+      ))}
+    </select>
   );
 }
 

@@ -19,6 +19,7 @@ import {
   watchVolunteerUser,
 } from './identity/firebaseClient.ts';
 import type { VolunteerProfile } from './identity/profile.ts';
+import { ApplicationStepFrame } from './components/ApplicationStepFrame';
 import { PortalShell } from './components/PortalShell';
 import { arriveInEurope } from './lib/finalChecklist';
 import { arrivalWaitMs, fieldPortalOpensAt } from './lib/fieldArrival';
@@ -27,10 +28,11 @@ import type { GeneralInfoSectionId, PortalDestination, PortalTab } from './lib/n
 import {
   PREVIEW_HOME_STEPPER,
   homeIndexFor,
+  homeUsesWhiteFooter,
   previewHomeStatus,
-  showsApplicationProgress,
   type PreviewHomeIndex,
 } from './lib/previewHomeStepper';
+import { previewPlaceIndexForLocation } from './lib/previewPlace';
 import type { ChatGroupStage, StaffUploadStage } from './lib/preparationDocuments';
 import {
   mockCreateAccount,
@@ -80,6 +82,8 @@ export default function App() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [previewHome, setPreviewHome] = useState<PreviewHomeIndex>(0);
   const [previewForEmail, setPreviewForEmail] = useState<string | null>(null);
+  const [previewPlaceIndex, setPreviewPlaceIndex] = useState(0);
+  const [previewPlaceForEmail, setPreviewPlaceForEmail] = useState<string | null>(null);
   const [flightsUpload, setFlightsUpload] = useState<StaffUploadStage>('waiting');
   const [trainingUpload, setTrainingUpload] = useState<StaffUploadStage>('waiting');
   const [chatGroup, setChatGroup] = useState<ChatGroupStage>('waiting');
@@ -90,6 +94,16 @@ export default function App() {
       setPreviewForEmail(me.email);
       setPreviewHome(homeIndexFor(me));
     }
+  }
+  if (!me && previewPlaceForEmail !== null) {
+    setPreviewPlaceForEmail(null);
+  } else if (me && me.email !== previewPlaceForEmail) {
+    setPreviewPlaceForEmail(me.email);
+    setPreviewPlaceIndex(previewPlaceIndexForLocation(me.location));
+  }
+
+  function stepPreviewPlace(delta: -1 | 1) {
+    setPreviewPlaceIndex((index) => index + delta);
   }
 
   function resetPortal() {
@@ -291,19 +305,21 @@ export default function App() {
         }
         homeOnly={PREVIEW_HOME_STEPPER && previewHome < 4}
         toast={toast}
-        footerTone={
+        stretchMain={tab === 'application' && Boolean(processFocus)}
+        footerFlush={
           tab === 'document' &&
           (documentFocus === 'safeguarding_certificate' ||
             documentFocus === 'background_check_sent')
-            ? 'gradient'
-            : tab === 'volunteer' ||
-                (tab === 'home' &&
-                  !showsApplicationProgress(
-                    PREVIEW_HOME_STEPPER ? previewHomeStatus(me, previewHome) : me,
-                    PREVIEW_HOME_STEPPER ? previewHome : null,
-                  ))
-              ? 'white'
-              : 'deep'
+        }
+        footerTone={
+          tab === 'volunteer' ||
+          (tab === 'home' &&
+            homeUsesWhiteFooter(
+              PREVIEW_HOME_STEPPER ? previewHomeStatus(me, previewHome) : me,
+              PREVIEW_HOME_STEPPER ? previewHome : null,
+            ))
+            ? 'white'
+            : 'deep'
         }
       >
         {tab === 'home' ? (
@@ -321,10 +337,17 @@ export default function App() {
             onNotificationsOpenChange={setNotificationsOpen}
             onGoTo={handleGoTo}
             onUpdateMe={handleUpdateMe}
+            previewPlaceIndex={previewPlaceIndex}
+            onPreviewPlaceStep={stepPreviewPlace}
           />
         ) : null}
         {tab === 'volunteer' ? (
-          <VolunteerInfoScreen me={me} onUpdateMe={handleUpdateMe} />
+          <VolunteerInfoScreen
+            me={me}
+            onUpdateMe={handleUpdateMe}
+            previewPlaceIndex={previewPlaceIndex}
+            onPreviewPlaceStep={stepPreviewPlace}
+          />
         ) : null}
         {tab === 'generalInfo' && generalInfoSection ? (
           <GeneralInfoScreen
@@ -336,6 +359,7 @@ export default function App() {
         {tab === 'visionValues' ? <VisionValuesScreen /> : null}
         {tab === 'training' ? (
           <TeamTrainingScreen
+            me={me}
             uploaded={trainingUpload === 'uploaded'}
             onBack={() => handleGoTo({ tab: 'home' })}
           />
@@ -343,6 +367,8 @@ export default function App() {
         {tab === 'document' && documentFocus === 'flights' ? (
           <FlightItineraryScreen
             me={me}
+            previewPlaceIndex={previewPlaceIndex}
+            onPreviewPlaceStep={stepPreviewPlace}
             uploaded={flightsUpload === 'uploaded'}
             onBack={() => handleGoTo({ tab: 'home' })}
           />
@@ -357,18 +383,20 @@ export default function App() {
           />
         ) : null}
         {tab === 'application' && processFocus ? (
-          <ProgressScreen
-            key={processFocus}
-            me={me}
-            initialStepId={processFocus}
-            onBack={() => handleGoTo({ tab: 'home' })}
-            onGuidelinesFinished={() => {
-              const current = meRef.current;
-              if (PREVIEW_HOME_STEPPER && current) setPreviewHome(homeIndexFor(current));
-              handleGoTo({ tab: 'home' });
-            }}
-            onUpdateMe={handleUpdateMe}
-          />
+          <ApplicationStepFrame>
+            <ProgressScreen
+              key={processFocus}
+              me={me}
+              initialStepId={processFocus}
+              onBack={() => handleGoTo({ tab: 'home' })}
+              onGuidelinesFinished={() => {
+                const current = meRef.current;
+                if (PREVIEW_HOME_STEPPER && current) setPreviewHome(homeIndexFor(current));
+                handleGoTo({ tab: 'home' });
+              }}
+              onUpdateMe={handleUpdateMe}
+            />
+          </ApplicationStepFrame>
         ) : null}
       </PortalShell>
     );

@@ -75,7 +75,8 @@ export function ProgressScreen({
       <GettingStartedScreen
         me={me}
         backLabel={applicationStepBackLabel('getting-started')}
-        onBack={() => setView('advice')}
+        onBack={onBack}
+        onPageBack={() => setView('advice')}
         onSave={(draft) =>
           onUpdateMe((current) => ({ ...current, gettingStarted: draft }))
         }

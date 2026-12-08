@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import type { VolunteerApplicationStatus } from '../contract/volunteerApi';
 import { useSaveOnExit } from '../lib/useSaveOnExit';
-import { BackButton } from '../components/BackButton';
+import { StepBack } from '../components/AutoSaveNote';
 import { FormCard } from '../components/FormCard';
 import {
   EMAIL_HINT,
@@ -23,12 +23,14 @@ import {
 export function GettingStartedScreen({
   me,
   onBack,
+  onPageBack,
   backLabel,
   onSave,
   onNext,
 }: {
   me: VolunteerApplicationStatus;
   onBack: () => void;
+  onPageBack: () => void;
   backLabel: 'Back' | 'Home';
   onSave: (draft: GettingStartedDraft) => void;
   onNext: (draft: GettingStartedDraft & { previousVolunteer: 'no' }) => void;
@@ -59,8 +61,13 @@ export function GettingStartedScreen({
   }
 
   return (
-    <FormCard onSubmit={handleSubmit}>
-      <BackButton label={backLabel} onClick={onBack} />
+    <FormCard paper onSubmit={handleSubmit}>
+      <StepBack
+        view="getting-started"
+        label={backLabel}
+        onClick={onBack}
+        onPageBack={onPageBack}
+      />
 
       <p className="mt-5 rounded-lg bg-navy px-4 py-2.5 text-sm font-semibold text-white">
         {GETTING_STARTED_BANNER}
@@ -148,7 +155,7 @@ export function GettingStartedScreen({
           disabled={!allowNoNext}
           className="min-h-10 rounded-md bg-navy px-8 text-[15px] font-medium text-white hover:bg-navy-dark disabled:cursor-not-allowed disabled:bg-crm-slate"
         >
-          Next →
+          Next Step →
         </button>
       </div>
     </FormCard>

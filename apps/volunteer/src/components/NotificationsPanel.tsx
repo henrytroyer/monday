@@ -108,7 +108,7 @@ export function NotificationsPanel({
                   : `Show ${flagged} ${flagged === 1 ? 'message' : 'messages'} awaiting a reply`
               }
               onClick={() => showRollout('flagged')}
-              className="inline-flex items-center gap-1 rounded-full bg-alert-red px-2.5 py-0.5 text-xs font-semibold text-white hover:brightness-95"
+              className="inline-flex items-center gap-1 rounded-full bg-[#f6e4e1] px-2.5 py-0.5 text-xs font-semibold text-[#8d4e48] hover:brightness-95"
             >
               <AlertIcon />
               {flagged}
@@ -125,7 +125,7 @@ export function NotificationsPanel({
                   : `Show ${unread} new notifications`
               }
               onClick={() => showRollout('unread')}
-              className="rounded-full bg-crm-terracotta px-2.5 py-0.5 text-xs font-semibold text-white hover:brightness-95"
+              className="rounded-full bg-[#e3f2e8] px-2.5 py-0.5 text-xs font-semibold text-[#3d6e50] hover:brightness-95"
             >
               {unread} new
             </button>
@@ -200,13 +200,17 @@ export function NotificationsPanel({
                     <p className="mt-1 text-[11px] uppercase tracking-[0.12em] text-navy/50">
                       {NOTIFICATION_SOURCE_LABEL[item.source]} · {NOTIFICATION_KIND_LABEL[item.kind]}
                       {awaitingReply ? (
-                        <span className="text-alert-red"> · Awaiting reply</span>
+                        <span className="text-[#8d4e48]"> · Awaiting reply</span>
                       ) : null}
                     </p>
                   </div>
-                  {item.read ? null : (
+                  {awaitingReply ? (
+                    <span className="mt-0.5 shrink-0 text-[#8d4e48]" aria-label="Awaiting reply">
+                      <AlertIcon className="h-4 w-4" />
+                    </span>
+                  ) : item.read ? null : (
                     <span
-                      className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-crm-terracotta"
+                      className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#5b8b6e]"
                       aria-label="Unread"
                     />
                   )}
@@ -255,11 +259,11 @@ function rollDownBounds(
   return { panelTop: rect.top, aboveBottom, belowTop };
 }
 
-function AlertIcon() {
+function AlertIcon({ className = 'h-3.5 w-3.5' }: { className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-3.5 w-3.5"
+      className={className}
       fill="none"
       stroke="currentColor"
       strokeWidth="2.2"

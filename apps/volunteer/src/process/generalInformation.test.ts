@@ -7,6 +7,10 @@ import {
   MAILING_ADDRESS_BANNER,
   VOLUNTEER_INFO_BANNER,
 } from './generalInformation.ts';
+import {
+  MAILING_COUNTRIES,
+  regionsForCountry,
+} from './mailingLocations.ts';
 
 describe('general information copy', () => {
   it('renames the second process step', () => {
@@ -32,10 +36,41 @@ describe('general information gate', () => {
       phone: '5551234567',
       street: '123 Main St',
       city: 'Springfield',
-      state: 'IL',
+      state: 'Illinois',
       postalCode: '62701',
-      country: 'USA',
+      country: 'United States of America',
     };
     assert.equal(isGeneralInformationComplete(filled), true);
+    assert.equal(
+      isGeneralInformationComplete({ ...filled, state: 'Ontario' }),
+      false,
+    );
+  });
+});
+
+describe('mailing location lists', () => {
+  it('offers the United States, Mexico, and Canada', () => {
+    assert.deepEqual(MAILING_COUNTRIES, [
+      'United States of America',
+      'Mexico',
+      'Canada',
+    ]);
+  });
+
+  it('lists every American state, Mexican state, and Canadian province', () => {
+    assert.equal(regionsForCountry('United States of America').length, 50);
+    assert.equal(regionsForCountry('Mexico').length, 32);
+    assert.equal(regionsForCountry('Canada').length, 10);
+    assert.ok(regionsForCountry('United States of America').includes('Wyoming'));
+    assert.ok(regionsForCountry('Mexico').includes('Jalisco'));
+    assert.ok(regionsForCountry('Mexico').includes('Mexico City'));
+    assert.ok(regionsForCountry('Canada').includes('Ontario'));
+  });
+
+  it('filters regions by the selected country', () => {
+    assert.equal(regionsForCountry('Canada').includes('Texas'), false);
+    assert.equal(regionsForCountry('United States of America').includes('Ontario'), false);
+    assert.equal(regionsForCountry('').includes('Texas'), true);
+    assert.equal(regionsForCountry('').includes('Ontario'), true);
   });
 });

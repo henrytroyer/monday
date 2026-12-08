@@ -47,7 +47,7 @@ const COLUMN_TITLES = {
   phone: ['Phone'],
   street: ['Street'],
   city: ['City'],
-  state: ['State/Providence', 'State'],
+  state: ['State/Province', 'State/Providence', 'State'],
   zip: ['Zip Code', 'Postal Code', 'Zip'],
   country: ['Country'],
   dateOfBirth: ['Date of birth', 'Birthdate'],

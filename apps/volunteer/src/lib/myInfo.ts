@@ -7,10 +7,12 @@ import type {
   VolunteerHistorySkillsLanguages,
   VolunteerOtherContacts,
   VolunteerPassportDetails,
+  VolunteerSpouseApplication,
 } from '../contract/volunteerApi';
 import { JANE_MILLER_EMAIL } from '../mock/fixtures';
 import { MARITAL_STATUS_OPTIONS } from '../process/familyStatus';
 import { emptyGeneralInformation } from '../process/generalInformation';
+import { emergencyNameFields, joinedPersonName } from '../process/otherContacts';
 import { PASSPORT_EXAMPLE_SRC } from '../process/passportDetails';
 import { COORDINATOR_EMAIL } from './volunteerGuide';
 import {
@@ -51,13 +53,17 @@ const EXAMPLE_PASSPORT: VolunteerPassportDetails = {
 
 const EXAMPLE_CONTACTS: VolunteerOtherContacts = {
   churchName: '',
-  pastorName: '',
+  pastorFirstName: '',
+  pastorLastName: '',
   pastorEmail: '',
   pastorPhone: '',
   parentsNames: 'Frank and Mary',
+  parentsNotAlive: false,
+  deceasedParents: [],
   parentEmail: 'frank.and.mary@example.com',
   parentPhone: '5550142204',
-  emergencyName: 'Daniel Miller',
+  emergencyFirstName: 'Daniel',
+  emergencyLastName: 'Miller',
   emergencyEmail: 'daniel.miller@example.com',
   emergencyPhone: '5550147731',
   emergencyRelation: ['Sibling'],
@@ -80,6 +86,7 @@ const EXAMPLE_HISTORY: VolunteerHistorySkillsLanguages = {
   otherSkills: '',
   leadership: '',
   leadershipExperience: '',
+  leadershipPositions: '',
   languages: ['English'],
   otherLanguage: '',
 };
@@ -87,7 +94,7 @@ const EXAMPLE_HISTORY: VolunteerHistorySkillsLanguages = {
 const EXAMPLE_FAMILY: VolunteerFamilyStatus = {
   maritalStatus: 'single',
   childrenComing: 'no',
-  familyMembers: '',
+  children: [],
 };
 
 const ON_FILE_DOCUMENTS = ['background_check_sent', 'safeguarding_certificate'] as const;
@@ -297,6 +304,39 @@ function taken<T>(value: T | undefined, started: boolean, example: boolean, samp
   return null;
 }
 
+/** Saved application answers, with Jane’s preview record filling anything she has not saved yet. */
+export function previewApplicationDrafts(me: VolunteerApplicationStatus) {
+  const example = isPreviewExample(me);
+  const first = me.firstName?.trim() || me.name.trim().split(/\s+/)[0] || '';
+  return {
+    gettingStarted: me.gettingStarted ?? {
+      fullName: me.name.trim(),
+      firstName: first,
+      email: me.email.trim(),
+      previousVolunteer: me.previousVolunteer ?? ('' as const),
+    },
+    general: taken(me.generalInformation, generalStarted(me.generalInformation), example, EXAMPLE_GENERAL),
+    passport: taken(me.passportDetails, passportStarted(me.passportDetails), example, EXAMPLE_PASSPORT),
+    profilePhoto:
+      me.profilePhoto?.photoFileName?.trim()
+        ? me.profilePhoto
+        : example
+          ? { photoFileName: 'id-photo-example.png' }
+          : null,
+    history: taken(
+      me.historySkillsLanguages,
+      historyStarted(me.historySkillsLanguages),
+      example,
+      EXAMPLE_HISTORY,
+    ),
+    family: taken(me.familyStatus, familyStarted(me.familyStatus), example, EXAMPLE_FAMILY),
+    spouse: me.spouseApplication ?? null,
+    term: me.termOfService ?? null,
+    contacts: taken(me.otherContacts, contactsStarted(me.otherContacts), example, EXAMPLE_CONTACTS),
+    guidelines: me.guidelines ?? null,
+  };
+}
+
 function generalStarted(info: VolunteerGeneralInformation | undefined): boolean {
   if (!info) return false;
   return Object.values(info).some((value) => value.trim().length > 0);
@@ -328,7 +368,15 @@ function historyStarted(info: VolunteerHistorySkillsLanguages | undefined): bool
 
 function familyStarted(info: VolunteerFamilyStatus | undefined): boolean {
   if (!info) return false;
-  return Boolean(info.maritalStatus || info.childrenComing || info.familyMembers.trim());
+  return Boolean(
+    info.maritalStatus ||
+      info.childrenComing ||
+      (info.children ?? []).some((child) =>
+        [child.firstName, child.lastName, child.age, child.gender, child.notes].some(
+          (value) => value.trim().length > 0,
+        ),
+      ),
+  );
 }
 
 function assignmentLocation(me: VolunteerApplicationStatus): string {
@@ -464,9 +512,10 @@ function contactList(
 ): MyInfoContact[] {
   const people: MyInfoContact[] = [];
   if (contacts) {
+    const emergency = emergencyNameFields(contacts);
     pushContact(people, {
       role: 'Emergency',
-      name: contacts.emergencyName,
+      name: joinedPersonName(emergency.emergencyFirstName, emergency.emergencyLastName),
       phone: contacts.emergencyPhone,
       email: contacts.emergencyEmail,
       note: contacts.emergencyRelation.join(', '),
@@ -476,7 +525,7 @@ function contactList(
   if (spouse?.spouseJoining === 'yes') {
     pushContact(people, {
       role: 'Spouse',
-      name: spouse.name,
+      name: spouseDisplayName(spouse),
       phone: spouse.phone,
       email: spouse.email,
       note: 'Serving this term with you',
@@ -517,6 +566,16 @@ function contactList(
   return people;
 }
 
+function spouseDisplayName(
+  spouse: VolunteerSpouseApplication & { name?: string },
+): string {
+  const split = [spouse.firstName, spouse.lastName]
+    .map((part) => part?.trim() ?? '')
+    .filter(Boolean)
+    .join(' ');
+  return split || spouse.name?.trim() || '';
+}
+
 function pushContact(
   people: MyInfoContact[],
   contact: { role: string; name: string; phone: string; email: string; note: string },
@@ -537,7 +596,16 @@ function familySummary(family: VolunteerFamilyStatus): string {
     MARITAL_STATUS_OPTIONS.find((option) => option.id === family.maritalStatus)?.label ?? '';
   const coming =
     family.childrenComing === 'yes'
-      ? family.familyMembers.trim()
+      ? (family.children ?? [])
+          .map((child) => {
+            const name = [child.firstName, child.lastName]
+              .map((value) => value.trim())
+              .filter(Boolean)
+              .join(' ');
+            return [name, child.age.trim(), child.gender.trim()].filter(Boolean).join(', ');
+          })
+          .filter(Boolean)
+          .join('; ')
       : family.childrenComing === 'no'
         ? 'No children are coming with you'
         : '';

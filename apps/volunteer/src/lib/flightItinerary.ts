@@ -204,6 +204,40 @@ export type ItinerarySheetLeg = {
 /** Frequent flyer numbers are not on the booking. */
 export const FREQUENT_FLYER_NOT_ON_FILE = '—';
 
+const ITINERARY_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+/** "Friday, 5 June 2026" becomes "June 5, 2026". The next calendar day when the flight arrives after midnight. */
+export function itineraryDisplayDate(date: string, nextDay = false): string {
+  const match = /^[A-Za-z]+,\s+(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/.exec(date.trim());
+  if (!match) return date;
+  const day = Number(match[1]);
+  const monthIndex = ITINERARY_MONTHS.findIndex(
+    (month) => month.toLowerCase() === match[2].toLowerCase(),
+  );
+  const year = Number(match[3]);
+  if (monthIndex < 0 || !day || !year) return date;
+  const shown = new Date(year, monthIndex, day);
+  if (nextDay) shown.setDate(shown.getDate() + 1);
+  return shown.toLocaleDateString('en-US', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
 export function itinerarySheetLeg(leg: {
   date: string;
   fromCity: string;
@@ -229,8 +263,11 @@ export function itinerarySheetLeg(leg: {
 }
 
 /** Athens for Greece and other fields. Neuschwanstein when the volunteer is going to Germany. */
+/** Black departing-flight mark. Used on the itinerary and anywhere a flight is shown. */
+export const DEPARTING_FLIGHT_ICON = '/brand/departing-flight.png';
+
 export function itineraryBannerSrc(place: string): string {
-  return /germany/i.test(place) ? '/brand/itinerary-germany.png' : '/brand/itinerary-greece.jpg';
+  return /germany/i.test(place) ? '/brand/itinerary-germany.png' : '/brand/itinerary-greece.jpg?v=3';
 }
 
 /** Sample booked flights for the preview. A reload does not store a personal itinerary. */

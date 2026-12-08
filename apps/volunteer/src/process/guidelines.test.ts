@@ -6,6 +6,7 @@ import {
   emptyGuidelines,
   GUIDELINES_BANNER,
   isGuidelinesComplete,
+  normalizeGuidelines,
   DRESS_CODE_GENERAL_BULLETS,
   DRESS_CODE_LADIES_BULLETS,
   DRESS_CODE_MEN_BULLETS,
@@ -30,7 +31,7 @@ describe('guidelines copy', () => {
     assert.equal(PERSONAL_CONDUCT_HEADING, 'Personal Conduct');
     assert.equal(
       AGREEMENT_LABEL,
-      'By Toggling, I agree to the i58Global Guidelines and Rules of Conduct',
+      'By Toggling, I agree to the i58Global Guidelines, Dress Code, and Rules of Conduct',
     );
     assert.equal(PERSONAL_CONDUCT_BULLETS.length, 6);
     assert.equal(DRESS_CODE_LADIES_BULLETS.length, 3);
@@ -40,9 +41,25 @@ describe('guidelines copy', () => {
 });
 
 describe('guidelines gate', () => {
-  it('requires the agreement toggle before Submit', () => {
+  it('requires the agreement toggle on both pages before Submit', () => {
     assert.equal(isGuidelinesComplete(emptyGuidelines()), false);
-    assert.equal(isGuidelinesComplete({ agreed: true }), true);
+    assert.equal(
+      isGuidelinesComplete({ agreed: false, personalAgreed: true, dressAgreed: false }),
+      false,
+    );
+    assert.equal(
+      isGuidelinesComplete({ agreed: false, personalAgreed: false, dressAgreed: true }),
+      false,
+    );
+    assert.equal(
+      isGuidelinesComplete({ agreed: true, personalAgreed: true, dressAgreed: true }),
+      true,
+    );
+    assert.deepEqual(normalizeGuidelines({ agreed: true }), {
+      agreed: true,
+      personalAgreed: true,
+      dressAgreed: true,
+    });
   });
 });
 

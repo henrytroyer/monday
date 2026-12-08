@@ -113,6 +113,18 @@ function documentPreviewStep(
   };
 }
 
+/** Welcome, the submit message, and the field home keep the white footer. */
+export function homeUsesWhiteFooter(
+  view: VolunteerApplicationStatus,
+  previewHome: PreviewHomeIndex | null,
+): boolean {
+  return (
+    showWelcomeHome(view) ||
+    previewHome === PREVIEW_THANKS_HOME ||
+    Boolean(view.arrivedInEurope)
+  );
+}
+
 /** The application-progress homepage, including the preview copy that still shows that screen. */
 export function showsApplicationProgress(
   view: VolunteerApplicationStatus,

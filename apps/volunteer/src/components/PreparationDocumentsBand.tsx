@@ -4,6 +4,7 @@ import type {
   VolunteerApplicationStatus,
   VolunteerApplicationUpdate,
 } from '../contract/volunteerApi';
+import { DEPARTING_FLIGHT_ICON } from '../lib/flightItinerary';
 import { downloadPreparationDocumentPdf } from '../lib/preparationDocumentPdf';
 import {
   DOCUMENT_FIELDS,
@@ -50,16 +51,14 @@ export function PreparationDocumentsBand({
   onUpdateMe: (next: VolunteerApplicationUpdate) => void;
 }) {
   return (
-    <section className="relative left-1/2 w-screen -translate-x-1/2 bg-gradient-to-b from-[#667b96] via-[#647fa8] to-[#224a6d] py-8">
-      <div className="mx-auto max-w-4xl px-5">
-        <div className="mb-4 hidden grid-cols-4 gap-3 md:grid">
-          <h2 className="col-span-2 font-display text-2xl font-semibold text-white!">Documents</h2>
-          <h2 className="col-span-2 font-display text-2xl font-semibold text-white!">
-            Flights & Training
-          </h2>
+    <section className="relative left-1/2 w-screen -translate-x-1/2 bg-[#e8eef3] py-12 md:py-16">
+      <div className="relative mx-auto max-w-5xl px-5">
+        <div className="mb-8 hidden grid-cols-4 gap-5 md:grid">
+          <BandHeading className="col-span-2">Documents</BandHeading>
+          <BandHeading className="col-span-2">Flights & Training</BandHeading>
         </div>
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
-          <h2 className="font-display text-2xl font-semibold text-white! md:hidden">Documents</h2>
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-4">
+          <BandHeading className="sm:col-span-2 md:hidden">Documents</BandHeading>
           {FORM_DOCUMENT_IDS.map((id) => (
             <DocumentCard
               key={id}
@@ -71,9 +70,7 @@ export function PreparationDocumentsBand({
               onUpdateMe={onUpdateMe}
             />
           ))}
-          <h2 className="mt-6 font-display text-2xl font-semibold text-white! md:hidden">
-            Flights & Training
-          </h2>
+          <BandHeading className="mt-4 sm:col-span-2 md:hidden">Flights & Training</BandHeading>
           <DocumentCard
             me={me}
             id="flights"
@@ -124,7 +121,10 @@ function DocumentCard({
   const uploaded = !formCard && uploadStage === 'uploaded';
 
   return (
-    <CardShell title={title} mark={formCard ? <StageGlyph stage={shown} /> : <FlightsGlyph />}>
+    <CardShell
+      title={title}
+      mark={formCard ? <StageGlyph stage={shown} /> : <FlightsGlyph />}
+    >
       <button type="button" onClick={onOpen} className={cardActionClass}>
         {formCard
           ? certificate
@@ -217,10 +217,12 @@ export function PreviewStageArrows({
   previousLabel,
   nextLabel,
   onStep,
+  note = 'Remove before production',
 }: {
   previousLabel: string;
   nextLabel: string;
   onStep: (delta: -1 | 1) => void;
+  note?: string;
 }) {
   return (
     <div className="flex w-full items-center justify-between gap-2">
@@ -233,7 +235,7 @@ export function PreviewStageArrows({
         ←
       </button>
       <p className="text-center text-[10px] font-semibold leading-tight text-crm-terracotta">
-        Remove before production
+        {note}
       </p>
       <button
         type="button"
@@ -250,7 +252,7 @@ export function PreviewStageArrows({
 const cardActionClass =
   'inline-flex h-auto min-h-8 items-center self-center border border-navy bg-navy px-3 py-1.5 text-center text-xs font-semibold leading-tight text-white! hover:bg-navy-dark';
 
-const cardNoteClass = 'w-full text-center text-xs leading-snug text-crm-slate';
+const cardNoteClass = 'w-full text-center text-sm leading-snug text-navy/75';
 
 function StaffWaitingNote({
   kind,
@@ -267,6 +269,14 @@ function StaffWaitingNote({
 const cardQuietClass =
   'inline-flex h-8 items-center self-center border border-navy/25 bg-white px-3 text-xs font-semibold text-navy hover:border-navy';
 
+function BandHeading({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <h2 className={`text-center font-display text-3xl font-semibold text-navy ${className}`}>
+      {children}
+    </h2>
+  );
+}
+
 function CardShell({
   title,
   mark,
@@ -277,14 +287,10 @@ function CardShell({
   children: ReactNode;
 }) {
   return (
-    <article className="flex h-full flex-col border border-[#c9d0d8] bg-white">
-      <div className="flex items-center justify-center gap-2.5 border-b border-[#e4e8ed] px-3.5 py-3 text-center">
-        <span className="flex h-6 w-7 shrink-0 items-center justify-center text-navy">{mark}</span>
-        <h3 className="text-center font-display text-[15px] font-bold leading-tight text-navy">
-          {title}
-        </h3>
-      </div>
-      <div className="flex flex-1 flex-col items-center gap-2.5 px-3.5 py-3 text-center">{children}</div>
+    <article className="flex h-full flex-col rounded-2xl bg-white px-5 py-8 text-center shadow-[0_10px_28px_rgba(27,54,93,0.08)]">
+      <div className="flex justify-center text-crm-terracotta">{mark}</div>
+      <h3 className="mt-4 font-display text-lg font-bold leading-tight text-navy">{title}</h3>
+      <div className="mt-3 flex flex-1 flex-col items-center gap-2.5">{children}</div>
     </article>
   );
 }
@@ -293,7 +299,7 @@ function StageGlyph({ stage }: { stage: DocumentStage }) {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-6 w-6"
+      className="h-12 w-12"
       fill="none"
       aria-hidden
       stroke="currentColor"
@@ -310,7 +316,17 @@ function FlightsGlyph() {
   return (
     <span
       aria-hidden
-      className="h-6 w-8 bg-current [mask-image:url('/brand/flights-airplane.png?v=navy')] [mask-position:center] [mask-repeat:no-repeat] [mask-size:contain]"
+      className="block h-12 w-12 bg-current"
+      style={{
+        maskImage: `url('${DEPARTING_FLIGHT_ICON}')`,
+        WebkitMaskImage: `url('${DEPARTING_FLIGHT_ICON}')`,
+        maskRepeat: 'no-repeat',
+        WebkitMaskRepeat: 'no-repeat',
+        maskPosition: 'center',
+        WebkitMaskPosition: 'center',
+        maskSize: 'contain',
+        WebkitMaskSize: 'contain',
+      }}
     />
   );
 }
@@ -319,7 +335,7 @@ function TrainingGlyph() {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-6 w-6"
+      className="h-12 w-12"
       fill="none"
       aria-hidden
       stroke="currentColor"

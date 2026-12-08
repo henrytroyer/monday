@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react';
-import { BackButton } from '../components/BackButton';
+import { StepBack } from '../components/AutoSaveNote';
 import { FormCard } from '../components/FormCard';
 import {
   CONTACT_INFO_ITEMS,
@@ -24,8 +24,8 @@ export function InformationNeededScreen({
   onContinue: () => void;
 }) {
   return (
-    <FormCard>
-      <BackButton label={backLabel} onClick={onBack} />
+    <FormCard paper>
+      <StepBack view="advice" label={backLabel} onClick={onBack} />
 
       <h1 className="text-lg font-bold text-navy">
         {INFORMATION_NEEDED_HEADING}
@@ -110,12 +110,12 @@ function AdviceSection({ title, children }: { title: string; children: ReactNode
 
 function TipCallout({ heading, children }: { heading: string; children: ReactNode }) {
   return (
-    <div className="flex gap-3 rounded-xl border border-amber-400 bg-advise-wash px-3 py-3 text-sm text-advise-amber">
+    <div className="flex gap-3 rounded-xl border border-crm-taupe/35 bg-white px-3 py-3 text-sm text-crm-heading [&_strong]:font-bold [&_strong]:text-advise-amber">
       <span aria-hidden="true" className="mt-0.5 shrink-0 text-base">
         ⚠️
       </span>
       <div>
-        <p className="font-bold">{heading}</p>
+        <p className="font-bold text-advise-amber">{heading}</p>
         {children}
       </div>
     </div>

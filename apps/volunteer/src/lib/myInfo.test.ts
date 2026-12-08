@@ -84,13 +84,17 @@ describe('my info', () => {
       location: 'Preference not listed',
       otherContacts: {
         churchName: '',
-        pastorName: '',
+        pastorFirstName: '',
+        pastorLastName: '',
         pastorEmail: '',
         pastorPhone: '',
         parentsNames: '',
+        parentsNotAlive: false,
+        deceasedParents: [],
         parentEmail: '',
         parentPhone: '',
-        emergencyName: 'Ada Miller',
+        emergencyFirstName: 'Ada',
+        emergencyLastName: 'Miller',
         emergencyEmail: 'ada@example.com',
         emergencyPhone: '7175550100',
         emergencyRelation: ['Parent'],
@@ -102,7 +106,8 @@ describe('my info', () => {
       },
       spouseApplication: {
         spouseJoining: 'yes',
-        name: 'Paul Miller',
+        firstName: 'Paul',
+        lastName: 'Miller',
         email: 'paul@example.com',
         phone: '7175550188',
         previousVolunteer: 'no',
@@ -134,13 +139,22 @@ describe('my info', () => {
         otherSkills: 'Translation',
         leadership: '',
         leadershipExperience: '',
+        leadershipPositions: '',
         languages: ['English', 'Arabic'],
         otherLanguage: '',
       },
       familyStatus: {
         maritalStatus: 'married',
         childrenComing: 'yes',
-        familyMembers: 'Paul, 29, Male',
+        children: [
+          {
+            firstName: 'Paul',
+            lastName: 'Miller',
+            age: '29',
+            gender: 'Male',
+            notes: '',
+          },
+        ],
       },
       preparationDocuments: {
         background_check_sent: {
@@ -180,7 +194,7 @@ describe('my info', () => {
     assert.equal(info.medical, 'Penicillin allergy');
     assert.equal(info.languages, 'English, Arabic');
     assert.equal(info.skills, 'Medical, Translation');
-    assert.equal(info.family, 'Married. Paul, 29, Male');
+    assert.equal(info.family, 'Married. Paul Miller, 29, Male');
   });
 
   it('leaves a new volunteer blank instead of showing the preview record', () => {

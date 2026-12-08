@@ -37,44 +37,46 @@ export function PreviewDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-navy/50 p-4"
+      className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-navy/50"
       onClick={onClose}
     >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={label}
-        className={`flex max-h-full w-full flex-col overflow-y-auto rounded-3xl bg-[#e8eef3] p-4 shadow-lg sm:p-5 ${
-          wide ? 'max-w-3xl' : 'max-w-[28rem]'
-        }`}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="mb-3 flex items-center justify-end">
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            className="rounded-full px-3 py-1 text-sm font-semibold text-navy hover:bg-white"
-          >
-            Close
-          </button>
-        </div>
-        {children}
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={onDownload}
-            className="rounded-full bg-navy px-4 py-2 text-sm font-semibold text-white hover:brightness-110"
-          >
-            Download
-          </button>
-          <button
-            type="button"
-            onClick={onPrint}
-            className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-navy ring-1 ring-navy/15 hover:bg-sand/40"
-          >
-            Print
-          </button>
+      <div className="flex min-h-full justify-center p-4 sm:p-6">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={label}
+          className={`m-auto w-full rounded-3xl bg-[#e8eef3] p-4 shadow-lg sm:p-5 ${
+            wide ? 'max-w-3xl' : 'max-w-[28rem]'
+          }`}
+          onClick={(event) => event.stopPropagation()}
+        >
+          <div className="mb-3 flex items-center justify-end">
+            <button
+              ref={closeRef}
+              type="button"
+              onClick={onClose}
+              className="rounded-full px-3 py-1 text-sm font-semibold text-navy hover:bg-white"
+            >
+              Close
+            </button>
+          </div>
+          {children}
+          <div className="mt-4 flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={onDownload}
+              className="rounded-full bg-navy px-4 py-2 text-sm font-semibold text-white hover:brightness-110"
+            >
+              Download
+            </button>
+            <button
+              type="button"
+              onClick={onPrint}
+              className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-navy ring-1 ring-navy/15 hover:bg-sand/40"
+            >
+              Print
+            </button>
+          </div>
         </div>
       </div>
     </div>,

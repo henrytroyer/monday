@@ -6,10 +6,12 @@ import {
   HEAR_ABOUT_LABEL,
   HEAR_ABOUT_OPTIONS,
   HISTORY_BANNER,
+  isHistoryPageComplete,
   isHistorySkillsLanguagesComplete,
+  isLanguagesPageComplete,
+  isSkillsPageComplete,
   LANGUAGES_BANNER,
   MEDICAL_LABEL,
-  needsReferralName,
   SKILLS_BANNER,
 } from './historySkillsLanguages.ts';
 
@@ -34,6 +36,7 @@ describe('history / skills / languages copy', () => {
         'Friend',
         'Online',
         'Sibling/family member',
+        'Other',
       ],
     );
   });
@@ -56,23 +59,59 @@ describe('history / skills / languages gate', () => {
   it('requires history, skills, and languages before Next', () => {
     assert.equal(isHistorySkillsLanguagesComplete(emptyHistorySkillsLanguages()), false);
     assert.equal(isHistorySkillsLanguagesComplete(filled), true);
+    assert.equal(isHistorySkillsLanguagesComplete({ ...filled, medical: '' }), true);
+    assert.equal(isHistoryPageComplete(filled), true);
+    assert.equal(isHistoryPageComplete({ ...filled, testimony: '' }), false);
+    assert.equal(isSkillsPageComplete({ ...filled, occupation: '' }), false);
+    assert.equal(isSkillsPageComplete(filled), true);
+    assert.equal(isLanguagesPageComplete({ ...filled, languages: [] }), false);
+    assert.equal(isLanguagesPageComplete(filled), true);
   });
 
-  it('requires a referral name when Friend or Sibling/family member is chosen', () => {
-    assert.equal(needsReferralName(['friend']), true);
+  it('requires leadership duration and an explanation only after a yes', () => {
     assert.equal(
       isHistorySkillsLanguagesComplete({
         ...filled,
-        heardAbout: ['friend'],
-        friendName: '',
+        leadership: 'yes',
+        leadershipExperience: '',
+        leadershipPositions: '',
       }),
       false,
     );
     assert.equal(
       isHistorySkillsLanguagesComplete({
         ...filled,
-        heardAbout: ['friend'],
-        friendName: 'Anna',
+        leadership: 'yes',
+        leadershipExperience: '1-2 years',
+        leadershipPositions: 'Led a youth group.',
+      }),
+      true,
+    );
+    assert.equal(
+      isHistorySkillsLanguagesComplete({
+        ...filled,
+        leadership: 'no',
+        skills: ['Other'],
+        otherSkills: '',
+      }),
+      true,
+    );
+  });
+
+  it('lets Next proceed when Other is checked and the detail is blank', () => {
+    assert.equal(
+      isHistorySkillsLanguagesComplete({
+        ...filled,
+        heardAbout: ['other'],
+        friendName: '',
+      }),
+      true,
+    );
+    assert.equal(
+      isHistorySkillsLanguagesComplete({
+        ...filled,
+        heardAbout: ['friend', 'sibling'],
+        friendName: '',
       }),
       true,
     );

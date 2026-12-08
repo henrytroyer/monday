@@ -6,7 +6,7 @@ export const MEDICAL_HINT =
   'Please note any medical or allergy information; If applicable';
 export const TRAVEL_LABEL = 'Have you travelled internationally before?';
 export const HEAR_ABOUT_LABEL = 'How did you hear about i58?';
-export const FRIEND_NAME_LABEL = 'Name of friend/sibling/family member';
+export const HEAR_ABOUT_OTHER_LABEL = 'Other';
 export const WHY_VOLUNTEER_LABEL = 'Why do you want to volunteer?';
 export const WHY_VOLUNTEER_HINT =
   'In one paragraph or less, describe why you want to serve.';
@@ -22,7 +22,8 @@ export const OTHER_SKILLS_LABEL = 'Other skills';
 export const OTHER_SKILLS_HINT = 'If applicable';
 export const LEADERSHIP_LABEL =
   'Are you able and willing to be a team leader or serve in a leadership position?';
-export const LEADERSHIP_EXPERIENCE_LABEL = 'Leadership Experience';
+export const LEADERSHIP_DURATION_LABEL = 'Leadership Duration';
+export const LEADERSHIP_POSITIONS_LABEL = 'Explain your positions of leadership:';
 
 export const LANGUAGES_BANNER = 'Languages';
 export const LANGUAGES_LABEL = 'Languages';
@@ -38,6 +39,7 @@ export const HEAR_ABOUT_OPTIONS = [
   { id: 'friend', label: 'Friend' },
   { id: 'online', label: 'Online' },
   { id: 'sibling', label: 'Sibling/family member' },
+  { id: 'other', label: 'Other' },
 ] as const;
 
 /** Preview option list — source form choices were not in the screenshots. */
@@ -73,8 +75,6 @@ export const LEADERSHIP_EXPERIENCE_OPTIONS = [
   '3 or more years',
 ] as const;
 
-export const REFERRAL_HEAR_ABOUT_IDS = ['friend', 'sibling'] as const;
-
 export const emptyHistorySkillsLanguages =
   (): VolunteerHistorySkillsLanguages => ({
     medical: '',
@@ -88,45 +88,53 @@ export const emptyHistorySkillsLanguages =
     otherSkills: '',
     leadership: '',
     leadershipExperience: '',
+    leadershipPositions: '',
     languages: [],
     otherLanguage: '',
   });
 
-export function needsReferralName(heardAbout: string[]): boolean {
-  return REFERRAL_HEAR_ABOUT_IDS.some((id) => heardAbout.includes(id));
+export function isHistoryPageComplete(draft: VolunteerHistorySkillsLanguages): boolean {
+  return (
+    (draft.travelledInternationally === 'yes' ||
+      draft.travelledInternationally === 'no') &&
+    draft.heardAbout.length > 0 &&
+    draft.whyVolunteer.trim().length > 0 &&
+    draft.testimony.trim().length > 0
+  );
+}
+
+export function isSkillsPageComplete(draft: VolunteerHistorySkillsLanguages): boolean {
+  if (
+    draft.occupation.trim().length === 0 ||
+    draft.skills.length === 0 ||
+    (draft.leadership !== 'yes' && draft.leadership !== 'no')
+  ) {
+    return false;
+  }
+  if (
+    draft.leadership === 'yes' &&
+    (draft.leadershipExperience.trim().length === 0 ||
+      (draft.leadershipPositions ?? '').trim().length === 0)
+  ) {
+    return false;
+  }
+  return true;
+}
+
+export function isLanguagesPageComplete(draft: VolunteerHistorySkillsLanguages): boolean {
+  if (draft.languages.length === 0) return false;
+  if (draft.languages.includes('Other') && draft.otherLanguage.trim().length === 0) {
+    return false;
+  }
+  return true;
 }
 
 export function isHistorySkillsLanguagesComplete(
   draft: VolunteerHistorySkillsLanguages,
 ): boolean {
-  if (
-    draft.medical.trim().length === 0 ||
-    (draft.travelledInternationally !== 'yes' &&
-      draft.travelledInternationally !== 'no') ||
-    draft.heardAbout.length === 0 ||
-    draft.whyVolunteer.trim().length === 0 ||
-    draft.testimony.trim().length === 0 ||
-    draft.occupation.trim().length === 0 ||
-    draft.skills.length === 0 ||
-    (draft.leadership !== 'yes' && draft.leadership !== 'no') ||
-    draft.languages.length === 0
-  ) {
-    return false;
-  }
-  if (needsReferralName(draft.heardAbout) && draft.friendName.trim().length === 0) {
-    return false;
-  }
-  if (draft.skills.includes('Other') && draft.otherSkills.trim().length === 0) {
-    return false;
-  }
-  if (
-    draft.leadership === 'yes' &&
-    draft.leadershipExperience.trim().length === 0
-  ) {
-    return false;
-  }
-  if (draft.languages.includes('Other') && draft.otherLanguage.trim().length === 0) {
-    return false;
-  }
-  return true;
+  return (
+    isHistoryPageComplete(draft) &&
+    isSkillsPageComplete(draft) &&
+    isLanguagesPageComplete(draft)
+  );
 }

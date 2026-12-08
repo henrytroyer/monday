@@ -5,6 +5,7 @@ import {
   flightItineraryFor,
   itinerariesForPlace,
   itineraryBannerSrc,
+  itineraryDisplayDate,
   itinerarySheetLeg,
 } from './flightItinerary.ts';
 
@@ -56,9 +57,9 @@ describe('flight itinerary', () => {
   });
 
   it('uses the Athens photo for Greece and the castle photo for Germany', () => {
-    assert.equal(itineraryBannerSrc('Lesvos'), '/brand/itinerary-greece.jpg');
-    assert.equal(itineraryBannerSrc('Greece'), '/brand/itinerary-greece.jpg');
-    assert.equal(itineraryBannerSrc('Europe'), '/brand/itinerary-greece.jpg');
+    assert.equal(itineraryBannerSrc('Lesvos'), '/brand/itinerary-greece.jpg?v=3');
+    assert.equal(itineraryBannerSrc('Greece'), '/brand/itinerary-greece.jpg?v=3');
+    assert.equal(itineraryBannerSrc('Europe'), '/brand/itinerary-greece.jpg?v=3');
     assert.equal(itineraryBannerSrc('Germany'), '/brand/itinerary-germany.png');
     assert.equal(itineraryBannerSrc('germany project'), '/brand/itinerary-germany.png');
   });
@@ -92,5 +93,10 @@ describe('flight itinerary', () => {
     assert.equal(sheet.airport, 'Charlotte (CLT)');
     assert.equal(sheet.airline, 'Delta');
     assert.equal(sheet.frequentFlyer, '—');
+  });
+
+  it('writes a booked date as month, day, and year', () => {
+    assert.equal(itineraryDisplayDate('Friday, 5 June 2026'), 'June 5, 2026');
+    assert.equal(itineraryDisplayDate('Friday, 5 June 2026', true), 'June 6, 2026');
   });
 });

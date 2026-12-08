@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import type {
   PreparationDocumentId,
   VolunteerApplicationStatus,
   VolunteerApplicationUpdate,
 } from '../contract/volunteerApi';
-import { BackButton } from '../components/BackButton';
+import { StepBack } from '../components/AutoSaveNote';
 import { CertificatePdfThumb } from '../components/CertificatePdfThumb';
 import { DocumentStageMark, PreviewStageArrows } from '../components/PreparationDocumentsBand';
 import { FormCard } from '../components/FormCard';
@@ -101,7 +101,7 @@ function AnswerForm({
 
   return (
     <FormCard onSubmit={handleSubmit}>
-      <BackButton onClick={onBack} />
+      <StepBack onClick={onBack} />
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="font-display text-2xl font-semibold text-navy">{fields.title}</h1>
@@ -109,9 +109,7 @@ function AnswerForm({
         </div>
         <DocumentStageMark stage={stage} />
       </div>
-      <p className="mt-2 text-sm text-crm-slate">
-        These questions are placeholders. Your answers stay on this application.
-      </p>
+      <p className="mt-2 text-sm text-crm-slate">These questions are placeholders.</p>
       <div className="mt-6 flex flex-col gap-5">
         <div>
           <label className="text-sm font-semibold text-crm-heading" htmlFor={`${documentId}-name`}>
@@ -337,6 +335,10 @@ function CertificateUpload({
 }) {
   const link = PROVIDER_LINKS[documentId];
   const stage = documentStage(saved, documentIsAccepted(me, documentId));
+  // Opening these steps keeps the homepage scroll position, which lands partway down.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [documentId]);
   const background =
     documentId === 'background_check_sent' ? backgroundCheckAvailability(me) : null;
   const providerOpen = background == null || background.open;
@@ -475,7 +477,7 @@ function CertificateUpload({
 
   if (!backgroundCheck) {
     return (
-      <div className="relative left-1/2 -mt-8 min-h-[calc(100dvh-4.5rem)] w-screen -translate-x-1/2 pb-10">
+      <div className="relative left-1/2 -mt-8 min-h-[calc(100dvh-4.5rem)] w-screen -translate-x-1/2">
         <img
           src="/brand/safeguarding-camp.jpg"
           alt=""
@@ -485,26 +487,32 @@ function CertificateUpload({
           aria-hidden
           className="pointer-events-none absolute inset-x-0 -top-10 z-[1] h-[calc(100%+2.5rem)] bg-white/70"
         />
-        <button
-          type="button"
-          onClick={onBack}
-          className="site-nav-link absolute top-4 left-5 z-20 inline-flex w-fit items-center gap-1"
-        >
-          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
-            <path
-              fill="currentColor"
-              d="M14.7 5.3a1 1 0 0 1 0 1.4L9.42 12l5.3 5.3a1 1 0 1 1-1.42 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.42 0z"
+        <div className="absolute top-4 left-5 z-20">
+          <button
+            type="button"
+            onClick={onBack}
+            className="site-nav-link inline-flex w-fit items-center gap-1"
+          >
+            <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M14.7 5.3a1 1 0 0 1 0 1.4L9.42 12l5.3 5.3a1 1 0 1 1-1.42 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.42 0z"
+              />
+            </svg>
+            Home
+          </button>
+        </div>
+        <div className="relative z-10 grid min-h-[calc(100dvh-4.5rem)] grid-rows-[1fr_auto_1fr] px-5 py-10">
+          <div />
+          <div className="kaya-card mx-auto w-full max-w-[500px] rounded-2xl bg-white px-8 py-10 shadow-[0_0.5rem_1rem_rgba(0,0,0,0.15)] sm:px-12 sm:py-12">
+            <img
+              src="/brand/humanitarian-leadership-academy.png?v=2"
+              alt="Humanitarian Leadership Academy"
+              className="mx-auto mb-8 h-28 w-auto max-w-full sm:mb-10 sm:h-36"
             />
-          </svg>
-          Home
-        </button>
-        <div className="kaya-card relative z-10 mx-auto mt-4 w-[min(500px,calc(100%-2.5rem))] rounded-2xl bg-white px-8 py-10 shadow-[0_0.5rem_1rem_rgba(0,0,0,0.15)] sm:px-12 sm:py-12">
-          <img
-            src="/brand/humanitarian-leadership-academy.png?v=2"
-            alt="Humanitarian Leadership Academy"
-            className="mx-auto mb-8 h-16 w-auto sm:mb-12 sm:h-20"
-          />
-          {card}
+            {card}
+          </div>
+          <div />
         </div>
       </div>
     );
@@ -518,19 +526,21 @@ function CertificateUpload({
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center"
       />
       <div className="pointer-events-none absolute inset-0 bg-white/65" />
-      <button
-        type="button"
-        onClick={onBack}
-        className="site-nav-link absolute top-4 left-5 z-20 inline-flex w-fit items-center gap-1"
-      >
-        <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M14.7 5.3a1 1 0 0 1 0 1.4L9.42 12l5.3 5.3a1 1 0 1 1-1.42 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.42 0z"
-          />
-        </svg>
-        Home
-      </button>
+      <div className="absolute top-4 left-5 z-20">
+        <button
+          type="button"
+          onClick={onBack}
+          className="site-nav-link inline-flex w-fit items-center gap-1"
+        >
+          <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M14.7 5.3a1 1 0 0 1 0 1.4L9.42 12l5.3 5.3a1 1 0 1 1-1.42 1.4l-6-6a1 1 0 0 1 0-1.4l6-6a1 1 0 0 1 1.42 0z"
+            />
+          </svg>
+          Home
+        </button>
+      </div>
       <div className="relative z-10 grid min-h-[calc(100dvh-4.5rem)] grid-rows-[minmax(6.5rem,1fr)_auto_1fr] px-5">
         <div className="flex items-end justify-center pb-5">
           <img
